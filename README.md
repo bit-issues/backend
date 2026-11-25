@@ -13,13 +13,7 @@
 [![GHCR][GHCR-shield]][GHCR-url]
 [![LinkedIn][LinkedIn-shield]][LinkedIn-url]
 
-<!-- PROJECT LOGO -->
-<br />
 <div align="center">
-  <a href="https://github.com/bit-issues/backend">
-    <img src="web/assets/logo.svg" alt="Logo" width="80" height="80">
-  </a>
-
   <h3 align="center">BitIssues Backend</h3>
 
   <p align="center">
@@ -179,6 +173,7 @@ docker run -d \
 
 ### Prerequisites
 
+* Go 1.25+
 * MySQL 8+ or MariaDB 10.5+
 * S3-compatible storage (use [MinIO](https://min.io) for local development)
 
@@ -234,49 +229,36 @@ The `import` command maps Bitbucket issues and comments into the BitIssues schem
 
 All endpoints are under `/api/v1`. Full documentation is available via Swagger UI at `/api/v1/docs`.
 
-| Area        | Base Path                    | Auth                          |
-| ----------- | ---------------------------- | ----------------------------- |
-| Auth        | `/auth`                      | Public (login, register)      |
-| Users       | `/users`                     | JWT (admin for management)    |
-| Projects    | `/projects`                  | JWT                           |
-| Tasks       | `/tasks`                     | JWT                           |
-| Activity    | `/tasks/:slug/:number/feed`  | JWT                           |
-| Comments    | `/tasks/:taskId/comments`    | JWT                           |
-| Attachments | `/tasks/:taskId/attachments` | JWT                           |
-| Events      | `/events/stream`             | JWT                           |
-| Passkeys    | `/auth/passkey`              | Public (login) / JWT (manage) |
-| Docs        | `/docs`                      | Public                        |
+| Area        | Base Path                     | Auth                          |
+| ----------- | ----------------------------- | ----------------------------- |
+| Auth        | `/auth`                       | Public (login, register)      |
+| Users       | `/users`                      | JWT (admin for management)    |
+| Projects    | `/projects`                   | JWT                           |
+| Tasks       | `/tasks`                      | JWT                           |
+| Activity    | `/tasks/:slug/:number/feed`   | JWT                           |
+| Comments    | `/tasks/:task_id/comments`    | JWT                           |
+| Attachments | `/tasks/:task_id/attachments` | JWT                           |
+| Events      | `/events/stream`              | JWT                           |
+| Passkeys    | `/auth/passkey`               | Public (login) / JWT (manage) |
+| Webhooks    | `/webhooks/bitbucket/push`    | Public (HMAC-signed)          |
+| Webhooks    | `/projects/:slug/webhook`     | JWT (admin)                   |
+| OAuth       | `/oauth/bitbucket`            | JWT (admin) / public callback |
+| Docs        | `/docs`                       | Public                        |
 
 A complete API reference with request/response examples is available in [`requests.http`](requests.http).
 
 ### Configuration
 
-Configuration is loaded from environment variables with optional YAML override via `CONFIG_PATH`.
+Configuration is loaded from environment variables with optional YAML override via `CONFIG_PATH`. The variables below must be set for a working deployment; see [`.env.example`](.env.example) for the full list of settings with defaults and examples.
 
-| Variable                      | Default                     | Description                                         |
-| ----------------------------- | --------------------------- | --------------------------------------------------- |
-| `DATABASE__URL`               | `mariadb://bit-issues:...`  | Database connection string                          |
-| `JWT__SECRET`                 | `secret`                    | JWT signing key                                     |
-| `JWT__ACCESS_TTL`             | `15m`                       | Access token lifetime                               |
-| `JWT__REFRESH_TTL`            | `168h`                      | Refresh token lifetime (7 days)                     |
-| `STORAGE__URL`                | `s3://bucket/prefix?...`    | S3 storage URL                                      |
-| `STORAGE__LINKS_TTL`          | `15m`                       | Presigned URL lifetime                              |
-| `ATTACHMENTS__MAX_SIZE`       | `10485760`                  | Max file size in bytes (10 MB)                      |
-| `HTTP__ADDRESS`               | `127.0.0.1:3000`            | Server listen address                               |
-| `CACHE__URL`                  | `memory://`                 | Cache backend (`memory://` or `redis://...`)        |
-| `AWS_ACCESS_KEY_ID`           | —                           | S3 access key                                       |
-| `AWS_SECRET_ACCESS_KEY`       | —                           | S3 secret key                                       |
-| `AWS_REGION`                  | —                           | S3 region                                           |
-| `WEBAUTHN__RP_DISPLAY_NAME`   | `BitIssues`                 | Display name shown during registration              |
-| `WEBAUTHN__RP_ID`             | `localhost`                 | Relying Party ID (domain)                           |
-| `WEBAUTHN__RP_ORIGINS`        | `["http://localhost:5173"]` | Allowed origins JSON array                          |
-| `WEBHOOKS__SECRET`            | —                           | HMAC-SHA256 secret for webhook payload verification |
-| `WEBHOOKS__BOT_USER_EMAIL`    | `bot@bitissues.local`       | Email of the bot that posts comments                |
-| `COMMITREF__ACTION_KEYWORDS`  | see `.env.example`          | Commit keyword → task status transition map (JSON)  |
-| `EVENTS__HEARTBEAT_INTERVAL`  | `15s`                       | SSE heartbeat / dead-connection detection interval  |
-| `OAUTH__CLIENT_ID`            | `empty (disabled)`          | Bitbucket OAuth consumer key                        |
-| `OAUTH__CLIENT_SECRET`        | `empty (disabled)`          | Bitbucket OAuth consumer secret                     |
-| `OAUTH__TOKEN_ENCRYPTION_KEY` | `empty (disabled)`          | AES-256 key for encrypting OAuth tokens at rest     |
+| Variable                | Description                                                                |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `DATABASE__URL`         | MariaDB/MySQL connection string                                            |
+| `JWT__SECRET`           | JWT signing key; must be at least 32 bytes (the code default is too short) |
+| `STORAGE__URL`          | S3-compatible storage URL for attachments                                  |
+| `AWS_ACCESS_KEY_ID`     | S3 access key                                                              |
+| `AWS_SECRET_ACCESS_KEY` | S3 secret key                                                              |
+| `AWS_REGION`            | S3 region                                                                  |
 
 ### Development Commands
 
