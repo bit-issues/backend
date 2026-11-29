@@ -271,3 +271,76 @@ func TestCanUpdateTaskInvariants(t *testing.T) {
 
 func ptrString(v string) *string                   { return &v }
 func ptrPriority(v tasks.Priority) *tasks.Priority { return &v }
+
+func TestCanDeleteTaskPolicyMatrix(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		actorID int64
+		role    users.Role
+		want    bool
+	}{
+		{name: "author full delete", actorID: authorID, role: users.RoleUser, want: true},
+		{name: "assignee delete denied", actorID: assigneeID, role: users.RoleUser, want: false},
+		{name: "admin full delete", actorID: strangerID, role: users.RoleAdmin, want: true},
+		{name: "stranger delete denied", actorID: strangerID, role: users.RoleUser, want: false},
+		{name: "support as author keeps delete", actorID: authorID, role: users.RoleSupport, want: true},
+		{name: "support as assignee denied", actorID: assigneeID, role: users.RoleSupport, want: false},
+		{name: "support stranger denied", actorID: strangerID, role: users.RoleSupport, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := tasks.CanDeleteTaskForTest(policyTask(), &users.User{ID: tc.actorID, Role: tc.role})
+			if got != tc.want {
+				t.Fatalf("canDeleteTask() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCanDeleteTaskInvariants(t *testing.T) {
+	t.Parallel()
+
+	noAssignee := &tasks.Task{ID: 2, AuthorID: authorID}
+	for _, tc := range []struct {
+		name    string
+		actorID int64
+		role    users.Role
+		want    bool
+	}{
+		{name: "former assignee denied", actorID: assigneeID, role: users.RoleUser, want: false},
+		{name: "author allowed", actorID: authorID, role: users.RoleUser, want: true},
+		{name: "admin allowed", actorID: strangerID, role: users.RoleAdmin, want: true},
+		{name: "support stranger denied", actorID: strangerID, role: users.RoleSupport, want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := tasks.CanDeleteTaskForTest(noAssignee, &users.User{ID: tc.actorID, Role: tc.role})
+			if got != tc.want {
+				t.Fatalf("canDeleteTask() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+
+	for _, tc := range []struct {
+		name string
+		user *users.User
+	}{
+		{name: "nil user", user: nil},
+		{name: "zero id as admin", user: &users.User{ID: 0, Role: users.RoleAdmin}},
+		{name: "negative id as author", user: &users.User{ID: -1, Role: users.RoleUser}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if tasks.CanDeleteTaskForTest(policyTask(), tc.user) {
+				t.Fatal("canDeleteTask() granted access, want denied")
+			}
+		})
+	}
+}

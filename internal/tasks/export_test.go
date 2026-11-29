@@ -10,3 +10,8 @@ var NewTaskImportForTest = newTaskImport
 func CanUpdateTaskForTest(task *Task, user *users.User, update TaskUpdate) bool {
 	return canUpdateTask(task, user, update)
 }
+
+// CanDeleteTaskForTest exposes canDeleteTask to the external test package.
+func CanDeleteTaskForTest(task *Task, user *users.User) bool {
+	return canDeleteTask(task, user)
+}

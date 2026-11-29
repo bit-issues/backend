@@ -23,6 +23,17 @@ func canUpdateTask(task *Task, user *users.User, update TaskUpdate) bool {
 	return false
 }
 
+// canDeleteTask reports whether user may delete task. Only admin and author
+// identity rights grant deletion; support gains no extra right by role, so
+// support-as-author is allowed while support-as-assignee is denied.
+func canDeleteTask(task *Task, user *users.User) bool {
+	if user == nil || user.ID <= 0 {
+		return false
+	}
+
+	return user.Role == users.RoleAdmin || user.ID == task.AuthorID
+}
+
 // isPriorityOnlyUpdate reports whether update sets only Priority, leaving
 // every other TaskUpdate field untouched.
 func isPriorityOnlyUpdate(update TaskUpdate) bool {

@@ -318,18 +318,24 @@ func (h *Handler) patch(c *fiber.Ctx, req *TaskUpdateRequest) error {
 //	@Success		204
 //	@Failure		400	{object}	fiberfx.ErrorResponse
 //	@Failure		401	{object}	fiberfx.ErrorResponse
+//	@Failure		403	{object}	fiberfx.ErrorResponse
 //	@Failure		404	{object}	fiberfx.ErrorResponse
 //	@Router			/tasks/{id} [delete]
 //
 // delete soft-deletes a task.
 func (h *Handler) delete(c *fiber.Ctx) error {
+	user, ok := jwtauth.GetUser(c)
+	if !ok {
+		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
+	}
+
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid task ID")
 	}
 
 	// Delete task via service
-	if delErr := h.tasksSvc.Delete(c.Context(), id); delErr != nil {
+	if delErr := h.tasksSvc.Delete(c.Context(), id, user); delErr != nil {
 		return fmt.Errorf("failed to delete task: %w", delErr)
 	}
 

@@ -134,7 +134,17 @@ func (s *Service) Update(
 	return updated, nil
 }
 
-// Delete soft-deletes a task.
-func (s *Service) Delete(ctx context.Context, id int64) error {
+// Delete soft-deletes a task after checking the caller may delete it.
+func (s *Service) Delete(ctx context.Context, id int64, user *users.User) error {
+	// Resolve the task before the policy check so unknown ids keep returning 404.
+	task, err := s.tasks.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if !canDeleteTask(task, user) {
+		return ErrUnauthorized
+	}
+
 	return s.tasks.Delete(ctx, id)
 }
