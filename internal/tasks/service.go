@@ -6,6 +6,7 @@ import (
 
 	"github.com/bit-issues/backend/internal/events"
 	"github.com/bit-issues/backend/internal/projects"
+	"github.com/bit-issues/backend/internal/users"
 )
 
 const (
@@ -93,13 +94,13 @@ func (s *Service) List(
 }
 
 // Update modifies an existing task with the provided data and publishes the
-// applied changes. Returns the updated task or an error if not found or
-// validation fails.
+// applied changes. Returns the updated task or an error if not found,
+// validation fails, or the actor lacks permission.
 func (s *Service) Update(
 	ctx context.Context,
 	id int64,
 	update TaskUpdate,
-	actorID int64,
+	user *users.User,
 ) (*Task, error) {
 	if update.IsEmpty() {
 		return nil, fmt.Errorf("%w: no update data provided", ErrValidationFailed)
@@ -109,18 +110,28 @@ func (s *Service) Update(
 		return nil, fmt.Errorf("invalid task update: %w", err)
 	}
 
-	if actorID <= 0 {
+	if user == nil || user.ID <= 0 {
 		return nil, fmt.Errorf("%w: actor_id must be positive", ErrValidationFailed)
 	}
 
-	task, err := s.tasks.Update(ctx, id, update)
+	// Resolve the task before the policy check so unknown ids keep returning 404.
+	task, err := s.tasks.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
-	s.publishUpdated(task, actorID)
+	if !canUpdateTask(task, user, update) {
+		return nil, ErrUnauthorized
+	}
 
-	return task, nil
+	updated, err := s.tasks.Update(ctx, id, update)
+	if err != nil {
+		return nil, err
+	}
+
+	s.publishUpdated(updated, user.ID)
+
+	return updated, nil
 }
 
 // Delete soft-deletes a task.

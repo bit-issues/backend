@@ -261,6 +261,7 @@ func (h *Handler) post(c *fiber.Ctx, req *TaskCreateRequest) error {
 //	@Success		200		{object}	TaskDetailsResponse
 //	@Failure		400		{object}	fiberfx.ErrorResponse
 //	@Failure		401		{object}	fiberfx.ErrorResponse
+//	@Failure		403		{object}	fiberfx.ErrorResponse
 //	@Failure		404		{object}	fiberfx.ErrorResponse
 //	@Router			/tasks/{id} [patch]
 //
@@ -280,7 +281,7 @@ func (h *Handler) patch(c *fiber.Ctx, req *TaskUpdateRequest) error {
 	update := req.toTaskUpdate()
 
 	// Update task (with its history entry, atomically)
-	task, err := h.tasksSvc.Update(c.Context(), id, update, user.ID)
+	task, err := h.tasksSvc.Update(c.Context(), id, update, user)
 	if err != nil {
 		return fmt.Errorf("failed to update task: %w", err)
 	}
@@ -480,6 +481,8 @@ func (h *Handler) errorsHandler(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
 	case errors.Is(err, tasks.ErrProjectNotFound):
 		return fiber.NewError(fiber.StatusNotFound, err.Error())
+	case errors.Is(err, tasks.ErrUnauthorized):
+		return fiber.NewError(fiber.StatusForbidden, err.Error())
 
 	case errors.Is(err, comments.ErrNotFound):
 		return fiber.NewError(fiber.StatusNotFound, err.Error())

@@ -1,4 +1,12 @@
 package tasks
 
+import "github.com/bit-issues/backend/internal/users"
+
 // NewTaskImportForTest exposes newTaskImport to the external test package.
 var NewTaskImportForTest = newTaskImport
+
+// CanUpdateTaskForTest exposes canUpdateTask to the external test package
+// without expanding the production API (white-box access via export_test.go).
+func CanUpdateTaskForTest(task *Task, user *users.User, update TaskUpdate) bool {
+	return canUpdateTask(task, user, update)
+}
