@@ -2249,7 +2249,8 @@ const docTemplate = `{
                     {
                         "enum": [
                             "admin",
-                            "user"
+                            "user",
+                            "support"
                         ],
                         "type": "string",
                         "description": "Filter by role",
@@ -3612,7 +3613,8 @@ const docTemplate = `{
                 "role": {
                     "enum": [
                         "admin",
-                        "user"
+                        "user",
+                        "support"
                     ],
                     "allOf": [
                         {
@@ -3660,11 +3662,13 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "admin",
-                "user"
+                "user",
+                "support"
             ],
             "x-enum-varnames": [
                 "RoleAdmin",
-                "RoleUser"
+                "RoleUser",
+                "RoleSupport"
             ]
         },
         "users.Status": {
@@ -3681,13 +3685,14 @@ const docTemplate = `{
             ]
         },
         "users.UpdateRequest": {
-            "description": "Admin can update user status (active/blocked/pending) and role (admin/user).",
+            "description": "Admin can update user status (active/blocked/pending) and role (admin/user/support).",
             "type": "object",
             "properties": {
                 "role": {
                     "enum": [
                         "admin",
-                        "user"
+                        "user",
+                        "support"
                     ],
                     "allOf": [
                         {

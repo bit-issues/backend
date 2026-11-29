@@ -14,8 +14,9 @@ const (
 type Role string
 
 const (
-	RoleAdmin Role = "admin"
-	RoleUser  Role = "user"
+	RoleAdmin   Role = "admin"
+	RoleUser    Role = "user"
+	RoleSupport Role = "support"
 )
 
 type Status string
@@ -61,7 +62,7 @@ func (u UserUpdate) IsEmpty() bool {
 // IsValidRole checks if the role is one of the allowed values.
 func IsValidRole(r Role) bool {
 	switch r {
-	case RoleAdmin, RoleUser:
+	case RoleAdmin, RoleUser, RoleSupport:
 		return true
 	}
 	return false

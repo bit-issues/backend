@@ -24,7 +24,7 @@
 
   let showEditDialog = $state(false);
   let editingUser = $state<User | null>(null);
-  let editRole = $state<"admin" | "user">("user");
+  let editRole = $state<"admin" | "user" | "support">("user");
   let editStatus = $state<"pending" | "active" | "blocked">("pending");
   let editSaving = $state(false);
 
@@ -47,6 +47,8 @@
     admin:
       "border-transparent bg-purple-100 text-purple-700 dark:bg-purple-300/15 dark:text-purple-300",
     user: "border-transparent bg-blue-100 text-blue-700 dark:bg-blue-300/15 dark:text-blue-300",
+    support:
+      "border-transparent bg-cyan-100 text-cyan-700 dark:bg-cyan-300/15 dark:text-cyan-300",
   };
 
   function formatDate(dateStr: string): string {
@@ -185,6 +187,7 @@
             <option value="">All</option>
             <option value="admin">Admin</option>
             <option value="user">User</option>
+            <option value="support">Support</option>
           </select>
         </div>
         <Button variant="ghost" size="sm" onclick={resetFilters}>Reset</Button>
@@ -331,6 +334,7 @@
       >
         <option value="admin">Admin</option>
         <option value="user">User</option>
+        <option value="support">Support</option>
       </select>
     </div>
     <div class="flex flex-col gap-2">
