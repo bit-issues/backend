@@ -344,3 +344,95 @@ func TestCanDeleteTaskInvariants(t *testing.T) {
 		})
 	}
 }
+
+func TestAssigneeGuard(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		task      *tasks.Task
+		user      *users.User
+		update    tasks.TaskUpdate
+		wantID    int64
+		wantGuard bool
+	}{
+		{
+			name:      "assignee full update is guarded",
+			task:      policyTask(),
+			user:      &users.User{ID: assigneeID, Role: users.RoleUser},
+			update:    titleUpdate(),
+			wantID:    assigneeID,
+			wantGuard: true,
+		},
+		{
+			name:      "author is not guarded",
+			task:      policyTask(),
+			user:      &users.User{ID: authorID, Role: users.RoleUser},
+			update:    titleUpdate(),
+			wantID:    0,
+			wantGuard: false,
+		},
+		{
+			name:      "admin is not guarded",
+			task:      policyTask(),
+			user:      &users.User{ID: strangerID, Role: users.RoleAdmin},
+			update:    titleUpdate(),
+			wantID:    0,
+			wantGuard: false,
+		},
+		{
+			name:      "support assignee priority-only is not guarded",
+			task:      policyTask(),
+			user:      &users.User{ID: assigneeID, Role: users.RoleSupport},
+			update:    priorityUpdate(tasks.PriorityMajor),
+			wantID:    0,
+			wantGuard: false,
+		},
+		{
+			name:      "support assignee full update is guarded",
+			task:      policyTask(),
+			user:      &users.User{ID: assigneeID, Role: users.RoleSupport},
+			update:    titleUpdate(),
+			wantID:    assigneeID,
+			wantGuard: true,
+		},
+		{
+			name:      "non-assignee is not guarded",
+			task:      policyTask(),
+			user:      &users.User{ID: strangerID, Role: users.RoleUser},
+			update:    titleUpdate(),
+			wantID:    0,
+			wantGuard: false,
+		},
+		{
+			name:      "task without assignee is not guarded",
+			task:      &tasks.Task{ID: 2, AuthorID: authorID},
+			user:      &users.User{ID: assigneeID, Role: users.RoleUser},
+			update:    titleUpdate(),
+			wantID:    0,
+			wantGuard: false,
+		},
+		{
+			name:      "nil user is not guarded",
+			task:      policyTask(),
+			user:      nil,
+			update:    titleUpdate(),
+			wantID:    0,
+			wantGuard: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			gotID, gotGuard := tasks.AssigneeGuardForTest(tc.task, tc.user, tc.update)
+			if gotGuard != tc.wantGuard {
+				t.Fatalf("assigneeGuard() enforce = %v, want %v", gotGuard, tc.wantGuard)
+			}
+			if gotID != tc.wantID {
+				t.Fatalf("assigneeGuard() id = %d, want %d", gotID, tc.wantID)
+			}
+		})
+	}
+}

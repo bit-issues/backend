@@ -15,3 +15,13 @@ func CanUpdateTaskForTest(task *Task, user *users.User, update TaskUpdate) bool 
 func CanDeleteTaskForTest(task *Task, user *users.User) bool {
 	return canDeleteTask(task, user)
 }
+
+// AssigneeGuardForTest exposes assigneeGuard to the external test package.
+func AssigneeGuardForTest(task *Task, user *users.User, update TaskUpdate) (int64, bool) {
+	guard := assigneeGuard(task, user, update)
+	if guard == nil {
+		return 0, false
+	}
+
+	return guard.assigneeID, true
+}

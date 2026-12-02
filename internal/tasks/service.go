@@ -124,7 +124,7 @@ func (s *Service) Update(
 		return nil, ErrUnauthorized
 	}
 
-	updated, err := s.tasks.Update(ctx, id, update)
+	updated, err := s.tasks.Update(ctx, id, update, assigneeGuard(task, user, update))
 	if err != nil {
 		return nil, err
 	}
