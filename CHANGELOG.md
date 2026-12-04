@@ -7,6 +7,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) conventions.
 
 ### New Features
 
+- **Expanded text limits** — comment content, task descriptions, and task update notes now accept up to 65,535 characters (previously 10,000); project names and repository URLs are validated against their 255- and 512-character database limits
+
+## [0.21.0] - 2026-11-29
+
+### Bug Fixes
+
+- **Markdown rendering** — task comments and descriptions now honor soft line breaks and use improved prose typography
+
+## [0.20.0] - 2026-11-27
+
+### New Features
+
 - **Live comment stream** — open task pages subscribe to the authenticated `/api/v1/events/stream` Server-Sent Events feed and refetch affected resources when comment, task, or attachment changes arrive; the heartbeat and dead-connection interval is configurable via `EVENTS__HEARTBEAT_INTERVAL` (default `15s`)
 
 ## [0.19.0] - 2026-11-19
