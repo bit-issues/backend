@@ -43,7 +43,7 @@ require (
 	github.com/andybalholm/brotli v1.2.1 // indirect
 	github.com/ansrivas/fiberprometheus/v2 v2.17.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
-	github.com/bit-issues/client-go v0.0.2-0.20261203042605-4fa3eb0b818d
+	github.com/bit-issues/client-go v0.0.2-0.20261204031928-bfd8b8e54018
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dgryski/go-rendezvous v0.0.0-20200823014737-9f7001d12a5f // indirect
