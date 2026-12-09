@@ -12,6 +12,7 @@ on:
       - "go.mod"
       - "go.sum"
       - ".golangci.yml"
+      - ".github/workflows/**"
   pull_request:
     branches: [master]
     paths:
@@ -19,6 +20,7 @@ on:
       - "go.mod"
       - "go.sum"
       - ".golangci.yml"
+      - ".github/workflows/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -43,14 +45,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: latest
+          node-version: lts/*
 
       # step 4: install swag CLI
       - name: Install swag CLI
         run: go install github.com/swaggo/swag/cmd/swag@latest
 
-      # step 5: codegen
-      - name: Run codegen
+      # step 5: run code generation
+      - name: Run code generation
         run: go generate ./...
 
       # step 6: run golangci-lint
@@ -82,14 +84,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: latest
+          node-version: lts/*
 
       # step 5: install swag CLI
       - name: Install swag CLI
         run: go install github.com/swaggo/swag/cmd/swag@latest
 
-      # step 6: codegen
-      - name: Run codegen
+      # step 6: run code generation
+      - name: Run code generation
         run: go generate ./...
 
       # step 7: run test
@@ -105,7 +107,6 @@ jobs:
   benchmark:
     name: Benchmark
     runs-on: ubuntu-latest
-    if: false
     permissions:
       contents: read
       pull-requests: write
@@ -128,13 +129,17 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: latest
+          node-version: lts/*
 
       # step 5: install swag CLI
       - name: Install swag CLI
         run: go install github.com/swaggo/swag/cmd/swag@latest
 
-      # step 6: restore previous benchmark history (if exists)
+      # step 6: run code generation
+      - name: Run code generation
+        run: go generate ./...
+
+      # step 7: restore previous benchmark history (if exists)
       - name: Restore benchmark history
         id: benchmark-cache
         uses: actions/cache/restore@v4
@@ -144,16 +149,24 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-benchmark-
 
-      # step 7: codegen
-      - name: Run codegen
-        run: go generate ./...
-
       # step 8: run benchmark
       - name: Run benchmarks
         run: go test -run=^$ -bench=. -benchmem ./... | tee benchmark.txt
+        shell: bash
 
-      # step 9: upload benchmark
+      # step 9: detect whether the run produced any benchmark at all
+      - name: Check for benchmark results
+        id: bench
+        run: |
+          if grep -q '^Benchmark' benchmark.txt; then
+            echo "has=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # step 10: upload benchmark (skipped while the repo has no benchmarks)
       - name: Upload benchmark results
+        if: steps.bench.outputs.has == 'true'
         uses: benchmark-action/github-action-benchmark@v1
         with:
           # What benchmark tool the benchmark.txt came from
@@ -165,7 +178,7 @@ jobs:
           # Workflow will fail when an alert happens
           fail-on-alert: true
 
-      # step 10: persist updated benchmark history
+      # step 11: persist updated benchmark history
       - name: Save benchmark history
         if: always()
         uses: actions/cache/save@v4
