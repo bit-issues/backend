@@ -1,12 +1,15 @@
-.PHONY: all version fmt lint test coverage benchmark air deps gen release clean build help
+.PHONY: all version fmt lint test coverage nested nested-build nested-vet nested-test nested-lint benchmark air deps gen release clean build help
 
 BINARY_NAME := $(shell basename $(PWD))
 GIT_VERSION := $(shell git describe --tags --abbrev=0 2>/dev/null || echo "0.0.0")
 VERSION ?= $(GIT_VERSION)
-DOCKER_CR ?= $(shell basename $$(dirname $(PWD)))
-DOCKER_IMAGE := ${DOCKER_CR}/$(BINARY_NAME):$(VERSION)
 
-all: fmt lint coverage ## Run all tests and checks
+# Nested Go modules: every directory (two levels or deeper) with its own go.mod.
+# Root patterns like ./... stop at a nested module's boundary, so each one needs
+# its own build/vet/test/lint pass. Auto-discovered, so new modules are gated too.
+NESTED_MODULES := $(sort $(dir $(shell find . -mindepth 2 -name go.mod -not -path '*/.*' -not -path '*/vendor/*')))
+
+all: fmt lint coverage nested ## Run all tests and checks
 
 version: ## Display current version
 	@echo "Current version: $(VERSION)"
@@ -24,10 +27,24 @@ coverage: test ## Generate coverage
 	go tool cover -func=coverage.out
 	go tool cover -html=coverage.out -o coverage.html
 
+nested: nested-build nested-vet nested-test nested-lint ## Build, vet, test and lint all nested modules
+
+nested-build: ## Build all nested modules
+	@for m in $(NESTED_MODULES); do echo "==> go build $$m"; (cd $$m && go build ./...) || exit 1; done
+
+nested-vet: ## Vet all nested modules
+	@for m in $(NESTED_MODULES); do echo "==> go vet $$m"; (cd $$m && go vet ./...) || exit 1; done
+
+nested-test: ## Test all nested modules
+	@for m in $(NESTED_MODULES); do echo "==> go test $$m"; (cd $$m && go test -race -shuffle=on -count=1 ./...) || exit 1; done
+
+nested-lint: ## Lint all nested modules
+	@for m in $(NESTED_MODULES); do echo "==> golangci-lint run $$m"; (cd $$m && golangci-lint run --timeout=5m) || exit 1; done
+
 benchmark: ## Run benchmarks
 	go test -run=^$$ -bench=. -benchmem ./... | tee benchmark.txt
 
-air: gen ## Run development server
+air: ## Run development server
 	@command -v air >/dev/null 2>&1 || { \
       echo "Please install air: go install github.com/air-verse/air@latest"; \
       exit 1; \
