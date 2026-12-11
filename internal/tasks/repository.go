@@ -187,10 +187,13 @@ func (r *Repository) List(
 // Update modifies an existing task with the provided update data. Only
 // non-nil fields in the TaskUpdate struct are changed. The applied row is
 // re-read inside the transaction so callers see the actual persisted state.
+// A non-nil guard re-checks the assignee against the locked row so a write
+// authorized on an older snapshot cannot land after a concurrent reassignment.
 func (r *Repository) Update(
 	ctx context.Context,
 	id int64,
 	update TaskUpdate,
+	guard *updateGuard,
 ) (*Task, error) {
 	if update.IsEmpty() {
 		return r.GetByID(ctx, id)
@@ -199,8 +202,14 @@ func (r *Repository) Update(
 	var updated *Task
 
 	err := r.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		if _, fetchErr := getTaskForUpdate(ctx, tx, id); fetchErr != nil {
+		current, fetchErr := getTaskForUpdate(ctx, tx, id)
+		if fetchErr != nil {
 			return fetchErr
+		}
+
+		if guard != nil &&
+			(current.AssigneeID == nil || *current.AssigneeID != guard.assigneeID) {
+			return ErrUnauthorized
 		}
 
 		if updateErr := executeTaskUpdate(ctx, tx, id, update); updateErr != nil {

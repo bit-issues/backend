@@ -1566,6 +1566,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/fiberfx.ErrorResponse"
                         }
                     },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/fiberfx.ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Not Found",
                         "schema": {
@@ -1625,6 +1631,12 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/fiberfx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/fiberfx.ErrorResponse"
                         }
@@ -2249,7 +2261,8 @@ const docTemplate = `{
                     {
                         "enum": [
                             "admin",
-                            "user"
+                            "user",
+                            "support"
                         ],
                         "type": "string",
                         "description": "Filter by role",
@@ -2357,7 +2370,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Admin can update user status (active/blocked/pending) and role (admin/user).",
+                "description": "Admin can update user status (active/blocked/pending) and role (admin/user/support).",
                 "consumes": [
                     "application/json"
                 ],
