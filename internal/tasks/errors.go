@@ -13,4 +13,7 @@ var (
 
 	// ErrProjectNotFound indicates the specified project does not exist.
 	ErrProjectNotFound = errors.New("project not found")
+
+	// ErrUnauthorized indicates the actor lacks permission to update the task.
+	ErrUnauthorized = errors.New("unauthorized")
 )
