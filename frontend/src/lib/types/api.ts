@@ -2,7 +2,7 @@ export interface User {
   id: number
   email: string
   name: string
-  role: 'admin' | 'user'
+  role: 'admin' | 'user' | 'support'
   status: 'pending' | 'active' | 'blocked'
   created_at: string
   updated_at: string
@@ -59,7 +59,7 @@ export interface Project {
 export interface UserBrief {
   id: number
   name: string
-  role: 'admin' | 'user'
+  role: 'admin' | 'user' | 'support'
   created_at: string
 }
 

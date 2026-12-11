@@ -122,7 +122,7 @@ func (h *Handler) handleSearch(c *fiber.Ctx) error {
 // handleUpdate updates user status and/or role by admin.
 //
 //	@Summary		Update user
-//	@Description	Admin can update user status (active/blocked/pending) and role (admin/user).
+//	@Description	Admin can update user status (active/blocked/pending) and role (admin/user/support).
 //	@Tags			Admin, Users
 //	@Accept			json
 //	@Produce		json

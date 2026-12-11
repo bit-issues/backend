@@ -77,7 +77,7 @@ Here's why BitIssues exists:
 - **File Attachments** — two-phase upload via S3 presigned URLs (client uploads directly to storage, bypassing the server)
 - **JWT Authentication** — HS256 tokens with Argon2id password hashing
 - **WebAuthn/Passkey Authentication** — passwordless login via platform authenticators (fingerprint, Face ID, security keys)
-- **Role-Based Access** — admin and user roles with pending activation flow
+- **Role-Based Access** — admin, user, and support roles with pending activation flow; support users may only escalate priority on tasks they neither authored nor are assigned
 - **Rich Filtering & Sorting** — tasks filterable by project, author, assignee, status, priority, date range
 - **Dashboard Queries** — quick access to tasks assigned to or created by the current user
 - **Swagger/OpenAPI** — auto-generated API docs at `/api/v1/docs`

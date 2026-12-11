@@ -18,8 +18,8 @@ import (
 )
 
 type Service struct {
-	config    Config
-	botUserID int64
+	config  Config
+	botUser *users.User
 
 	projectsSvc  *projects.Service
 	tasksSvc     *tasks.Service
@@ -40,8 +40,8 @@ func NewService(
 	logger *zap.Logger,
 ) (*Service, error) {
 	return &Service{
-		config:    cfg,
-		botUserID: -1,
+		config:  cfg,
+		botUser: nil,
 
 		projectsSvc:  projectsSvc,
 		tasksSvc:     tasksSvc,
@@ -62,9 +62,10 @@ func (s *Service) Init(ctx context.Context) error {
 	s.logger.Info("webhook service initialized",
 		zap.String("bot_user_email", s.config.BotUserEmail),
 		zap.Int64("bot_user_id", botUser.ID),
+		zap.String("bot_user_role", string(botUser.Role)),
 	)
 
-	s.botUserID = botUser.ID
+	s.botUser = botUser
 	return nil
 }
 
@@ -288,7 +289,7 @@ func (s *Service) applyStatusTransition(
 		AssigneeID:  nil,
 		DueDate:     nil,
 	}
-	if _, err := s.tasksSvc.Update(ctx, task.ID, update, s.botUserID); err != nil {
+	if _, err := s.tasksSvc.Update(ctx, task.ID, update, s.botUser); err != nil {
 		s.logger.Error("failed to update task status",
 			zap.Int64("task_id", task.ID),
 			zap.Int("number", ref.TaskNumber),
@@ -309,7 +310,7 @@ func (s *Service) applyStatusTransition(
 	)
 	if _, err := s.commentsSvc.Create(ctx, comments.CommentInput{
 		TaskID:   task.ID,
-		AuthorID: s.botUserID,
+		AuthorID: s.botUser.ID,
 		Content:  commentContent,
 	}); err != nil {
 		s.logger.Error("failed to add status comment",
@@ -331,7 +332,7 @@ func (s *Service) addMentionComment(
 	)
 	if _, err := s.commentsSvc.Create(ctx, comments.CommentInput{
 		TaskID:   task.ID,
-		AuthorID: s.botUserID,
+		AuthorID: s.botUser.ID,
 		Content:  commentContent,
 	}); err != nil {
 		s.logger.Error("failed to add mention comment",
