@@ -6,6 +6,7 @@ import (
 
 	"github.com/bit-issues/backend/internal/events"
 	"github.com/bit-issues/backend/internal/projects"
+	"github.com/bit-issues/backend/internal/users"
 )
 
 const (
@@ -93,13 +94,13 @@ func (s *Service) List(
 }
 
 // Update modifies an existing task with the provided data and publishes the
-// applied changes. Returns the updated task or an error if not found or
-// validation fails.
+// applied changes. Returns the updated task or an error if not found,
+// validation fails, or the actor lacks permission.
 func (s *Service) Update(
 	ctx context.Context,
 	id int64,
 	update TaskUpdate,
-	actorID int64,
+	user *users.User,
 ) (*Task, error) {
 	if update.IsEmpty() {
 		return nil, fmt.Errorf("%w: no update data provided", ErrValidationFailed)
@@ -109,21 +110,50 @@ func (s *Service) Update(
 		return nil, fmt.Errorf("invalid task update: %w", err)
 	}
 
-	if actorID <= 0 {
+	if user == nil || user.ID <= 0 {
 		return nil, fmt.Errorf("%w: actor_id must be positive", ErrValidationFailed)
 	}
 
-	task, err := s.tasks.Update(ctx, id, update)
+	// Resolve the task before the policy check so unknown ids keep returning 404.
+	task, err := s.tasks.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
-	s.publishUpdated(task, actorID)
+	// A support user outside the author/assignee roles only escalates priority.
+	// Drop form fields that match the stored task so a full-form save reduces
+	// to the actual change; a real change to a restricted field stays denied.
+	if user.Role == users.RoleSupport &&
+		user.ID != task.AuthorID &&
+		(task.AssigneeID == nil || user.ID != *task.AssigneeID) {
+		update = dropUnchangedRestrictedFields(task, update)
+	}
 
-	return task, nil
+	if !canUpdateTask(task, user, update) {
+		return nil, ErrUnauthorized
+	}
+
+	updated, err := s.tasks.Update(ctx, id, update, assigneeGuard(task, user, update))
+	if err != nil {
+		return nil, err
+	}
+
+	s.publishUpdated(updated, user.ID)
+
+	return updated, nil
 }
 
-// Delete soft-deletes a task.
-func (s *Service) Delete(ctx context.Context, id int64) error {
+// Delete soft-deletes a task after checking the caller may delete it.
+func (s *Service) Delete(ctx context.Context, id int64, user *users.User) error {
+	// Resolve the task before the policy check so unknown ids keep returning 404.
+	task, err := s.tasks.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if !canDeleteTask(task, user) {
+		return ErrUnauthorized
+	}
+
 	return s.tasks.Delete(ctx, id)
 }

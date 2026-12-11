@@ -106,7 +106,7 @@ Authorization: Bearer {{accessToken}}
 ###
 # List all users (admin only)
 # Requires admin JWT token in Authorization header
-# Optional query parameters: status (pending/active/blocked), role (admin/user), limit, offset
+# Optional query parameters: status (pending/active/blocked), role (admin/user/support), limit, offset
 GET {{baseURL}}/users?status=pending
 Authorization: Bearer {{adminAccessToken}}
 
@@ -127,6 +127,16 @@ Authorization: Bearer {{adminAccessToken}}
 {
   "status": "active",
   "role": "user"
+}
+
+###
+# Example: Promote a user to support (admin only)
+PATCH {{baseURL}}/users/{{userID}}
+Content-Type: application/json
+Authorization: Bearer {{adminAccessToken}}
+
+{
+  "role": "support"
 }
 
 ###

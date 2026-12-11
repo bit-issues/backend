@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) conventions.
 
 ### New Features
 
+- **Support role** — new `support` user role alongside `admin` and `user`; admins can assign it from the users page. Support users who are neither the task author nor the assignee may only escalate task priority (other field changes are rejected with 403); authors and assignees retain full edit rights, and task deletion remains limited to admins and authors
+
+## [0.21.1] - 2026-12-06
+
+### New Features
+
 - **Expanded text limits** — comment content, task descriptions, and task update notes now accept up to 65,535 characters (previously 10,000); project names and repository URLs are validated against their 255- and 512-character database limits
 
 ## [0.21.0] - 2026-11-29
