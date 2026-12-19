@@ -64,6 +64,7 @@ export interface UserBrief {
 }
 
 export interface BitbucketOAuthStatus {
+  configured: boolean
   connected: boolean
   connected_at?: string
   expires_at?: string

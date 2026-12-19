@@ -67,7 +67,7 @@
     busy = true;
     try {
       await disconnectBitbucketOAuth();
-      status = { connected: false };
+      status = { connected: false, configured: true };
       showDisconnectDialog = false;
       toast.success("Disconnected from Bitbucket");
     } catch (e: any) {
@@ -78,90 +78,92 @@
   }
 </script>
 
-<Card.Root>
-  <Card.CardHeader>
-    <div class="flex items-center justify-between gap-2">
-      <Card.CardTitle>Bitbucket OAuth</Card.CardTitle>
-      {#if status}
-        <Badge.Root class={badgeColor}>{badgeLabel}</Badge.Root>
-      {/if}
-    </div>
-  </Card.CardHeader>
-  <Card.CardContent>
-    {#if loading}
-      <p class="text-muted-foreground text-sm">Loading...</p>
-    {:else if loadError}
-      <p class="text-destructive text-sm">{loadError}</p>
-    {:else if status}
-      <div class="flex flex-col gap-2">
-        <p class="text-muted-foreground text-sm">
-          {#if connected}
-            Webhook registration uses the connected Bitbucket app.
-          {:else}
-            Connect a Bitbucket app to manage repository webhooks.
-          {/if}
-        </p>
-        {#if connected}
-          <div class="flex flex-col gap-1">
-            <span class="text-muted-foreground text-xs font-medium">
-              Connected At
-            </span>
-            <span class="text-sm">{formatDate(status.connected_at)}</span>
-          </div>
-          <div class="flex flex-col gap-1">
-            <span class="text-muted-foreground text-xs font-medium">
-              Token Expires At
-            </span>
-            <span class="text-sm">{formatDate(status.expires_at)}</span>
-          </div>
-          {#if status.scopes?.length}
-            <div class="flex flex-col gap-1">
-              <span class="text-muted-foreground text-xs font-medium">
-                Scopes
-              </span>
-              <span class="text-sm">{status.scopes.join(", ")}</span>
-            </div>
-          {/if}
+{#if status?.configured !== false}
+  <Card.Root>
+    <Card.CardHeader>
+      <div class="flex items-center justify-between gap-2">
+        <Card.CardTitle>Bitbucket OAuth</Card.CardTitle>
+        {#if status}
+          <Badge.Root class={badgeColor}>{badgeLabel}</Badge.Root>
         {/if}
       </div>
-    {/if}
-  </Card.CardContent>
-  {#if !loading && (status || loadError)}
-    <Card.CardFooter class="justify-end gap-2">
-      {#if loadError && !status}
-        <Button size="sm" variant="outline" onclick={loadStatus}>Retry</Button>
+    </Card.CardHeader>
+    <Card.CardContent>
+      {#if loading}
+        <p class="text-muted-foreground text-sm">Loading...</p>
+      {:else if loadError}
+        <p class="text-destructive text-sm">{loadError}</p>
+      {:else if status}
+        <div class="flex flex-col gap-2">
+          <p class="text-muted-foreground text-sm">
+            {#if connected}
+              Webhook registration uses the connected Bitbucket app.
+            {:else}
+              Connect a Bitbucket app to manage repository webhooks.
+            {/if}
+          </p>
+          {#if connected}
+            <div class="flex flex-col gap-1">
+              <span class="text-muted-foreground text-xs font-medium">
+                Connected At
+              </span>
+              <span class="text-sm">{formatDate(status.connected_at)}</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="text-muted-foreground text-xs font-medium">
+                Token Expires At
+              </span>
+              <span class="text-sm">{formatDate(status.expires_at)}</span>
+            </div>
+            {#if status.scopes?.length}
+              <div class="flex flex-col gap-1">
+                <span class="text-muted-foreground text-xs font-medium">
+                  Scopes
+                </span>
+                <span class="text-sm">{status.scopes.join(", ")}</span>
+              </div>
+            {/if}
+          {/if}
+        </div>
       {/if}
-      {#if status}
-        {#if connected}
-          <Button
-            size="sm"
-            variant="destructive"
-            disabled={busy}
-            onclick={() => (showDisconnectDialog = true)}
-          >
-            Disconnect
-          </Button>
-        {:else}
-          <Button size="sm" disabled={busy} onclick={handleConnect}>
-            {busy ? "Connecting..." : "Connect with Bitbucket"}
-          </Button>
+    </Card.CardContent>
+    {#if !loading && (status || loadError)}
+      <Card.CardFooter class="justify-end gap-2">
+        {#if loadError && !status}
+          <Button size="sm" variant="outline" onclick={loadStatus}>Retry</Button>
         {/if}
-      {/if}
-    </Card.CardFooter>
-  {/if}
-</Card.Root>
+        {#if status}
+          {#if connected}
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={busy}
+              onclick={() => (showDisconnectDialog = true)}
+            >
+              Disconnect
+            </Button>
+          {:else}
+            <Button size="sm" disabled={busy} onclick={handleConnect}>
+              {busy ? "Connecting..." : "Connect with Bitbucket"}
+            </Button>
+          {/if}
+        {/if}
+      </Card.CardFooter>
+    {/if}
+  </Card.Root>
 
-<Dialog.Root
-  bind:open={showDisconnectDialog}
-  title="Disconnect from Bitbucket?"
-  description="Remove the stored Bitbucket OAuth connection?"
->
-  {#snippet footer()}
-    <Button variant="ghost" onclick={() => (showDisconnectDialog = false)}>
-      Cancel
-    </Button>
-    <Button variant="destructive" onclick={handleDisconnect} disabled={busy}>
-      {busy ? "Disconnecting..." : "Disconnect"}
-    </Button>
-  {/snippet}
-</Dialog.Root>
+  <Dialog.Root
+    bind:open={showDisconnectDialog}
+    title="Disconnect from Bitbucket?"
+    description="Remove the stored Bitbucket OAuth connection?"
+  >
+    {#snippet footer()}
+      <Button variant="ghost" onclick={() => (showDisconnectDialog = false)}>
+        Cancel
+      </Button>
+      <Button variant="destructive" onclick={handleDisconnect} disabled={busy}>
+        {busy ? "Disconnecting..." : "Disconnect"}
+      </Button>
+    {/snippet}
+  </Dialog.Root>
+{/if}
