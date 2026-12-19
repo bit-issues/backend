@@ -103,7 +103,7 @@ func (h *Handler) authorize(c *fiber.Ctx) error {
 }
 
 //	@Summary		Bitbucket OAuth connection status
-//	@Description	Returns whether a Bitbucket OAuth credential is stored. Only administrators can perform this action.
+//	@Description	Returns whether the Bitbucket OAuth client is configured and whether a credential is stored. Only administrators can perform this action.
 //	@Tags			OAuth
 //	@Accept			json
 //	@Produce		json
@@ -113,11 +113,16 @@ func (h *Handler) authorize(c *fiber.Ctx) error {
 //	@Failure		403	{object}	fiberfx.ErrorResponse
 //	@Router			/oauth/bitbucket/status [get]
 //
-// status reports the stored Bitbucket OAuth connection (admin only).
+// status reports whether the Bitbucket OAuth client is configured and, if so,
+// the stored connection (admin only).
 func (h *Handler) status(c *fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.ErrUnauthorized
+	}
+
+	if !h.oauthSvc.Enabled() {
+		return c.JSON(NewStatusResponse(false, nil))
 	}
 
 	token, err := h.oauthSvc.GetToken(c.Context(), user.ID)
@@ -126,17 +131,12 @@ func (h *Handler) status(c *fiber.Ctx) error {
 		// (e.g. Bitbucket rejected the grant), means there is no usable
 		// connection: report disconnected rather than erroring.
 		if errors.Is(err, oauth.ErrNotFound) || errors.Is(err, oauth.ErrTokenIssueFailed) {
-			return c.JSON(clientgo.StatusResponse{
-				Connected:   false,
-				ConnectedAt: nil,
-				ExpiresAt:   nil,
-				Scopes:      nil,
-			})
+			return c.JSON(NewStatusResponse(true, nil))
 		}
 		return fmt.Errorf("failed to get oauth status: %w", err)
 	}
 
-	return c.JSON(NewStatusResponse(token))
+	return c.JSON(NewStatusResponse(true, token))
 }
 
 //	@Summary		Disconnect Bitbucket OAuth
