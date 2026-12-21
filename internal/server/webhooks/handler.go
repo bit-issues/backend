@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/bit-issues/backend/internal/webhooks"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
 )
 
@@ -43,7 +43,7 @@ func (h *Handler) Register(r fiber.Router) {
 //	@Router			/webhooks/bitbucket/push [post]
 //
 // handlePush processes a BitBucket push event webhook.
-func (h *Handler) handlePush(c *fiber.Ctx) error {
+func (h *Handler) handlePush(c fiber.Ctx) error {
 	rawBody := c.BodyRaw()
 
 	sigHeader := c.Get("X-Hub-Signature")
@@ -59,7 +59,7 @@ func (h *Handler) handlePush(c *fiber.Ctx) error {
 	}
 
 	var event PushEvent
-	if err := c.BodyParser(&event); err != nil {
+	if err := c.Bind().Body(&event); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid JSON payload")
 	}
 
@@ -71,7 +71,7 @@ func (h *Handler) handlePush(c *fiber.Ctx) error {
 		zap.Int("commits", len(commits)),
 	)
 
-	result, err := h.webhooksSvc.ProcessPushEvent(c.Context(), repoFullName, commits)
+	result, err := h.webhooksSvc.ProcessPushEvent(c.RequestCtx(), repoFullName, commits)
 	if err != nil {
 		h.logger.Error("failed to process push event",
 			zap.String("repo", repoFullName),

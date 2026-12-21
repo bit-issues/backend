@@ -7,8 +7,8 @@ import (
 
 	"github.com/bit-issues/backend/internal/jwt"
 	"github.com/bit-issues/backend/internal/users"
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/keyauth"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/keyauth"
 )
 
 type localsKey string
@@ -20,19 +20,19 @@ const (
 // New returns a middleware that validates JWT token and sets user info in context.
 func New(jwtSvc *jwt.Service, usersSvc *users.Service) fiber.Handler {
 	return keyauth.New(keyauth.Config{
-		Next: func(c *fiber.Ctx) bool {
+		Next: func(c fiber.Ctx) bool {
 			path := strings.TrimRight(c.Path(), "/")
 			return path == "/api/v1/auth/login" || path == "/api/v1/auth/register" ||
 				path == "/api/v1/auth/refresh" || path == "/api/v1/auth/logout" ||
 				path == "/api/v1/auth/passkey/login/begin" || path == "/api/v1/auth/passkey/login/complete"
 		},
-		Validator: func(c *fiber.Ctx, token string) (bool, error) {
+		Validator: func(c fiber.Ctx, token string) (bool, error) {
 			claims, err := jwtSvc.ValidateToken(token)
 			if err != nil {
 				return false, fmt.Errorf("failed to validate token: %w", err)
 			}
 
-			user, err := usersSvc.GetByID(c.Context(), claims.UserID)
+			user, err := usersSvc.GetByID(c.RequestCtx(), claims.UserID)
 			if err != nil {
 				return false, fiber.NewError(fiber.StatusUnauthorized, "user not found")
 			}
@@ -50,7 +50,7 @@ func New(jwtSvc *jwt.Service, usersSvc *users.Service) fiber.Handler {
 }
 
 func ErrorsHandler() fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		err := c.Next()
 		if err == nil {
 			return nil
@@ -69,7 +69,7 @@ func ErrorsHandler() fiber.Handler {
 }
 
 func WithRole(required users.Role) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		user, ok := GetUser(c)
 		if !ok {
 			return fiber.ErrUnauthorized
@@ -83,7 +83,7 @@ func WithRole(required users.Role) fiber.Handler {
 	}
 }
 
-func GetUser(c *fiber.Ctx) (*users.User, bool) {
+func GetUser(c fiber.Ctx) (*users.User, bool) {
 	user, ok := c.Locals(userKey).(*users.User)
 	return user, ok
 }

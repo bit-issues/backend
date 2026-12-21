@@ -40,7 +40,7 @@ func TestEntryFromBasePassesChangesThrough(t *testing.T) {
 	t.Parallel()
 
 	now := time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC)
-	payload := map[string]*string{"title": ptr("b")}
+	payload := map[string]*string{"title": new("b")}
 	got := history.EntryFromBaseForTest(history.EntryBase{
 		SubjectType: "task",
 		SubjectID:   7,
@@ -60,7 +60,7 @@ func TestEntryFromBasePassesChangesThrough(t *testing.T) {
 func TestEntryFromEventMapsHistoryTypes(t *testing.T) {
 	t.Parallel()
 
-	payload := map[string]*string{"status": ptr("Open")}
+	payload := map[string]*string{"status": new("Open")}
 
 	tests := []struct {
 		name   string
@@ -152,8 +152,4 @@ func TestEntryFromEventSkipsNonHistoryTypes(t *testing.T) {
 			}
 		})
 	}
-}
-
-func ptr[T any](value T) *T {
-	return &value
 }

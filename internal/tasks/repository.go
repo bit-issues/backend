@@ -175,13 +175,17 @@ func (r *Repository) List(
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list tasks: %w", err)
 	}
+	count, err := db.CountToInt(total)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to list tasks: %w", err)
+	}
 
 	tasks := make([]Task, 0, len(models))
 	for _, model := range models {
 		tasks = append(tasks, *model.toDomain())
 	}
 
-	return tasks, total, nil
+	return tasks, count, nil
 }
 
 // Update modifies an existing task with the provided update data. Only

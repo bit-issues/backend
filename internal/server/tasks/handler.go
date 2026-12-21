@@ -19,7 +19,7 @@ import (
 	"github.com/go-core-fx/fiberfx/handler"
 	"github.com/go-core-fx/fiberfx/validation"
 	"github.com/go-playground/validator/v10"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
 )
 
@@ -121,7 +121,7 @@ func (h *Handler) Register(r fiber.Router) {
 //	@Router			/tasks [get]
 //
 // list retrieves a paginated list of tasks with optional filtering.
-func (h *Handler) list(c *fiber.Ctx) error {
+func (h *Handler) list(c fiber.Ctx) error {
 	query := new(taskListQuery)
 	if err := h.QueryParserValidator(c, query); err != nil {
 		return fmt.Errorf("failed to parse query: %w", err)
@@ -130,12 +130,12 @@ func (h *Handler) list(c *fiber.Ctx) error {
 	filter := query.toFilter()
 
 	// Fetch tasks from service
-	taskList, total, err := h.tasksSvc.List(c.Context(), filter, query.Sort, query.toPagination())
+	taskList, total, err := h.tasksSvc.List(c.RequestCtx(), filter, query.Sort, query.toPagination())
 	if err != nil {
 		return fmt.Errorf("failed to list tasks: %w", err)
 	}
 
-	response, err := h.prepareListResponse(c.Context(), taskList, total)
+	response, err := h.prepareListResponse(c.RequestCtx(), taskList, total)
 	if err != nil {
 		return fmt.Errorf("failed to prepare list response: %w", err)
 	}
@@ -157,19 +157,19 @@ func (h *Handler) list(c *fiber.Ctx) error {
 //	@Router			/tasks/{id} [get]
 //
 // get retrieves a single task by its ID.
-func (h *Handler) get(c *fiber.Ctx) error {
+func (h *Handler) get(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid task ID")
 	}
 
 	// Fetch task from service
-	task, err := h.tasksSvc.GetByID(c.Context(), id)
+	task, err := h.tasksSvc.GetByID(c.RequestCtx(), id)
 	if err != nil {
 		return fmt.Errorf("failed to get task: %w", err)
 	}
 
-	response, err := h.prepareDetailsResponse(c.Context(), task)
+	response, err := h.prepareDetailsResponse(c.RequestCtx(), task)
 	if err != nil {
 		return fmt.Errorf("failed to prepare details response: %w", err)
 	}
@@ -192,7 +192,7 @@ func (h *Handler) get(c *fiber.Ctx) error {
 //	@Router			/tasks/{slug}/{number} [get]
 //
 // getByProjectAndNumber retrieves a single task by its project slug and sequential number.
-func (h *Handler) getByProjectAndNumber(c *fiber.Ctx) error {
+func (h *Handler) getByProjectAndNumber(c fiber.Ctx) error {
 	slug := c.Params("slug")
 
 	number, err := strconv.ParseInt(c.Params("number"), 10, 64)
@@ -200,12 +200,12 @@ func (h *Handler) getByProjectAndNumber(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid task number")
 	}
 
-	task, err := h.tasksSvc.GetByProjectAndNumber(c.Context(), slug, int(number))
+	task, err := h.tasksSvc.GetByProjectAndNumber(c.RequestCtx(), slug, int(number))
 	if err != nil {
 		return fmt.Errorf("failed to get task: %w", err)
 	}
 
-	response, err := h.prepareDetailsResponse(c.Context(), task)
+	response, err := h.prepareDetailsResponse(c.RequestCtx(), task)
 	if err != nil {
 		return fmt.Errorf("failed to prepare details response: %w", err)
 	}
@@ -227,7 +227,7 @@ func (h *Handler) getByProjectAndNumber(c *fiber.Ctx) error {
 //	@Router			/tasks [post]
 //
 // post creates a new task.
-func (h *Handler) post(c *fiber.Ctx, req *taskCreateRequest) error {
+func (h *Handler) post(c fiber.Ctx, req *taskCreateRequest) error {
 	// Get current user from JWT context
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
@@ -238,12 +238,12 @@ func (h *Handler) post(c *fiber.Ctx, req *taskCreateRequest) error {
 	input := req.toTaskInput(user.ID)
 
 	// Create task (with its history entry, atomically)
-	task, err := h.tasksSvc.Create(c.Context(), input)
+	task, err := h.tasksSvc.Create(c.RequestCtx(), input)
 	if err != nil {
 		return fmt.Errorf("failed to create task: %w", err)
 	}
 
-	response, err := h.prepareDetailsResponse(c.Context(), task)
+	response, err := h.prepareDetailsResponse(c.RequestCtx(), task)
 	if err != nil {
 		return fmt.Errorf("failed to prepare details response: %w", err)
 	}
@@ -267,7 +267,7 @@ func (h *Handler) post(c *fiber.Ctx, req *taskCreateRequest) error {
 //	@Router			/tasks/{id} [patch]
 //
 // patch updates an existing task.
-func (h *Handler) patch(c *fiber.Ctx, req *taskUpdateRequest) error {
+func (h *Handler) patch(c fiber.Ctx, req *taskUpdateRequest) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
@@ -282,7 +282,7 @@ func (h *Handler) patch(c *fiber.Ctx, req *taskUpdateRequest) error {
 	update := req.toTaskUpdate()
 
 	// Update task (with its history entry, atomically)
-	task, err := h.tasksSvc.Update(c.Context(), id, update, user)
+	task, err := h.tasksSvc.Update(c.RequestCtx(), id, update, user)
 	if err != nil {
 		return fmt.Errorf("failed to update task: %w", err)
 	}
@@ -290,7 +290,7 @@ func (h *Handler) patch(c *fiber.Ctx, req *taskUpdateRequest) error {
 	// If comment was provided, create it on the task
 	if req.Comment != nil {
 		if trimmed := strings.TrimSpace(*req.Comment); trimmed != "" {
-			if _, commentErr := h.commentsSvc.Create(c.Context(), comments.CommentInput{
+			if _, commentErr := h.commentsSvc.Create(c.RequestCtx(), comments.CommentInput{
 				TaskID:   id,
 				AuthorID: user.ID,
 				Content:  trimmed,
@@ -301,7 +301,7 @@ func (h *Handler) patch(c *fiber.Ctx, req *taskUpdateRequest) error {
 		}
 	}
 
-	response, err := h.prepareDetailsResponse(c.Context(), task)
+	response, err := h.prepareDetailsResponse(c.RequestCtx(), task)
 	if err != nil {
 		return fmt.Errorf("failed to prepare details response: %w", err)
 	}
@@ -324,7 +324,7 @@ func (h *Handler) patch(c *fiber.Ctx, req *taskUpdateRequest) error {
 //	@Router			/tasks/{id} [delete]
 //
 // delete soft-deletes a task.
-func (h *Handler) delete(c *fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
@@ -336,7 +336,7 @@ func (h *Handler) delete(c *fiber.Ctx) error {
 	}
 
 	// Delete task via service
-	if delErr := h.tasksSvc.Delete(c.Context(), id, user); delErr != nil {
+	if delErr := h.tasksSvc.Delete(c.RequestCtx(), id, user); delErr != nil {
 		return fmt.Errorf("failed to delete task: %w", delErr)
 	}
 
@@ -356,7 +356,7 @@ func (h *Handler) delete(c *fiber.Ctx) error {
 //	@Router			/tasks/me [get]
 //
 // myTasks retrieves tasks assigned to or created by the current user.
-func (h *Handler) myTasks(c *fiber.Ctx) error {
+func (h *Handler) myTasks(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
@@ -371,12 +371,12 @@ func (h *Handler) myTasks(c *fiber.Ctx) error {
 	filter.UserID = &user.ID
 
 	// Fetch tasks from service
-	taskList, total, err := h.tasksSvc.List(c.Context(), filter, query.Sort, query.toPagination())
+	taskList, total, err := h.tasksSvc.List(c.RequestCtx(), filter, query.Sort, query.toPagination())
 	if err != nil {
 		return fmt.Errorf("failed to list tasks: %w", err)
 	}
 
-	response, err := h.prepareListResponse(c.Context(), taskList, total)
+	response, err := h.prepareListResponse(c.RequestCtx(), taskList, total)
 	if err != nil {
 		return fmt.Errorf("failed to prepare list response: %w", err)
 	}
@@ -475,7 +475,7 @@ func (h *Handler) prepareDetailsResponse(
 
 // errorsHandler is a middleware that converts service errors to appropriate HTTP responses.
 // It should be registered as the first middleware in the route group.
-func (h *Handler) errorsHandler(c *fiber.Ctx) error {
+func (h *Handler) errorsHandler(c fiber.Ctx) error {
 	err := c.Next()
 	if err == nil {
 		return nil

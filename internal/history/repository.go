@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/bit-issues/backend/internal/db"
 	"github.com/uptrace/bun"
 )
 
@@ -55,10 +56,14 @@ func (r *Repository) List(
 		Where("subject_id = ?", subjectID).
 		OrderExpr("created_at DESC").
 		OrderExpr("id DESC").
-		Limit(limit).
-		Offset(offset)
+		Limit(int64(limit)).
+		Offset(int64(offset))
 
 	total, err := query.ScanAndCount(ctx, &models)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to list history entries: %w", err)
+	}
+	count, err := db.CountToInt(total)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list history entries: %w", err)
 	}
@@ -68,5 +73,5 @@ func (r *Repository) List(
 		entries = append(entries, *models[i].toDomain())
 	}
 
-	return entries, total, nil
+	return entries, count, nil
 }

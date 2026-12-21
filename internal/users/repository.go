@@ -99,13 +99,17 @@ func (r *Repository) List(
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list users: %w", err)
 	}
+	count, err := db.CountToInt(total)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to list users: %w", err)
+	}
 
 	users := make([]User, 0, len(models))
 	for _, model := range models {
 		users = append(users, *model.toDomain())
 	}
 
-	return users, total, nil
+	return users, count, nil
 }
 
 func (r *Repository) Search(
@@ -129,13 +133,17 @@ func (r *Repository) Search(
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to search users by name: %w", err)
 	}
+	count, err := db.CountToInt(total)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to search users by name: %w", err)
+	}
 
 	users := make([]User, 0, len(models))
 	for _, model := range models {
 		users = append(users, *model.toDomain())
 	}
 
-	return users, total, nil
+	return users, count, nil
 }
 
 // GetByIDs retrieves multiple users by their IDs in a single query.

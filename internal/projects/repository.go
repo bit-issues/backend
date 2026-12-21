@@ -77,13 +77,17 @@ func (r *Repository) List(ctx context.Context, pagination *Pagination, search st
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list projects: %w", err)
 	}
+	count, err := db.CountToInt(total)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to list projects: %w", err)
+	}
 
 	projects := make([]Project, 0, len(models))
 	for _, model := range models {
 		projects = append(projects, *model.toDomain())
 	}
 
-	return projects, total, nil
+	return projects, count, nil
 }
 
 // FindByRepoURL finds a project whose repository URL matches the

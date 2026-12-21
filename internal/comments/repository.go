@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/bit-issues/backend/internal/db"
 	"github.com/uptrace/bun"
 )
 
@@ -78,13 +79,17 @@ func (r *Repository) List(
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list comments: %w", err)
 	}
+	count, err := db.CountToInt(total)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to list comments: %w", err)
+	}
 
 	comments := make([]Comment, 0, len(models))
 	for i := range models {
 		comments = append(comments, *models[i].toDomain())
 	}
 
-	return comments, total, nil
+	return comments, count, nil
 }
 
 // Update modifies an existing comment with the provided content.
