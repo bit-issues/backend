@@ -14,7 +14,7 @@ func TestAttachmentPayloadCarriesStateAndFile(t *testing.T) {
 		ID:          7,
 		Title:       "Fix login",
 		Status:      tasks.StatusOpen,
-		AssigneeID:  ptr[int64](3),
+		AssigneeID:  new(int64(3)),
 		Description: "steps",
 		Priority:    tasks.PriorityMinor,
 		Kind:        tasks.KindBug,
@@ -39,8 +39,4 @@ func TestAttachmentPayloadCarriesStateAndFile(t *testing.T) {
 	if len(payload) != 9 {
 		t.Errorf("len(payload) = %d, want 9 (7 tracked fields + file + size)", len(payload))
 	}
-}
-
-func ptr[T any](value T) *T {
-	return &value
 }

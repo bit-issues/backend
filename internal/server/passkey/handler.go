@@ -13,7 +13,7 @@ import (
 	clientgo "github.com/bit-issues/client-go"
 	"github.com/go-core-fx/fiberfx/handler"
 	"github.com/go-playground/validator/v10"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 type Handler struct {
@@ -57,13 +57,13 @@ func (h *Handler) Register(r fiber.Router) {
 //	@Success		200	{object}	protocol.CredentialCreation
 //	@Failure		401	{object}	fiberfx.ErrorResponse
 //	@Router			/auth/passkey/register/begin [post]
-func (h *Handler) handlePasskeyRegisterBegin(c *fiber.Ctx) error {
+func (h *Handler) handlePasskeyRegisterBegin(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
 	}
 
-	options, err := h.waSvc.BeginRegistration(c.Context(), user)
+	options, err := h.waSvc.BeginRegistration(c.RequestCtx(), user)
 	if err != nil {
 		return fmt.Errorf("failed to begin passkey registration: %w", err)
 	}
@@ -84,7 +84,7 @@ func (h *Handler) handlePasskeyRegisterBegin(c *fiber.Ctx) error {
 //	@Failure		400		{object}	fiberfx.ErrorResponse
 //	@Failure		401		{object}	fiberfx.ErrorResponse
 //	@Router			/auth/passkey/register/complete [post]
-func (h *Handler) handlePasskeyRegisterComplete(c *fiber.Ctx) error {
+func (h *Handler) handlePasskeyRegisterComplete(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
@@ -95,7 +95,7 @@ func (h *Handler) handlePasskeyRegisterComplete(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "empty request body")
 	}
 
-	cred, err := h.waSvc.FinishRegistration(c.Context(), user, body)
+	cred, err := h.waSvc.FinishRegistration(c.RequestCtx(), user, body)
 	if err != nil {
 		return fmt.Errorf("failed to complete passkey registration: %w", err)
 	}
@@ -115,8 +115,8 @@ func (h *Handler) handlePasskeyRegisterComplete(c *fiber.Ctx) error {
 //	@Produce		json
 //	@Success		200	{object}	protocol.CredentialAssertion
 //	@Router			/auth/passkey/login/begin [post]
-func (h *Handler) handlePasskeyLoginBegin(c *fiber.Ctx) error {
-	options, err := h.waSvc.BeginLogin(c.Context())
+func (h *Handler) handlePasskeyLoginBegin(c fiber.Ctx) error {
+	options, err := h.waSvc.BeginLogin(c.RequestCtx())
 	if err != nil {
 		return fmt.Errorf("failed to begin passkey login: %w", err)
 	}
@@ -136,13 +136,13 @@ func (h *Handler) handlePasskeyLoginBegin(c *fiber.Ctx) error {
 //	@Failure		400		{object}	fiberfx.ErrorResponse
 //	@Failure		403		{object}	fiberfx.ErrorResponse
 //	@Router			/auth/passkey/login/complete [post]
-func (h *Handler) handlePasskeyLoginComplete(c *fiber.Ctx) error {
+func (h *Handler) handlePasskeyLoginComplete(c fiber.Ctx) error {
 	body := c.Body()
 	if len(body) == 0 {
 		return fiber.NewError(fiber.StatusBadRequest, "empty request body")
 	}
 
-	user, err := h.waSvc.FinishLogin(c.Context(), body)
+	user, err := h.waSvc.FinishLogin(c.RequestCtx(), body)
 	if err != nil {
 		return fmt.Errorf("failed to complete passkey login: %w", err)
 	}
@@ -151,7 +151,7 @@ func (h *Handler) handlePasskeyLoginComplete(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusForbidden, "user is not active")
 	}
 
-	accessToken, refreshToken, err := h.jwtSvc.GenerateTokenPair(c.Context(), user)
+	accessToken, refreshToken, err := h.jwtSvc.GenerateTokenPair(c.RequestCtx(), user)
 	if err != nil {
 		return fmt.Errorf("failed to generate token pair: %w", err)
 	}
@@ -173,13 +173,13 @@ func (h *Handler) handlePasskeyLoginComplete(c *fiber.Ctx) error {
 //	@Success		200	{object}	[]clientgo.CredentialResponse
 //	@Failure		401	{object}	fiberfx.ErrorResponse
 //	@Router			/auth/passkey/credentials [get]
-func (h *Handler) handleListPasskeyCredentials(c *fiber.Ctx) error {
+func (h *Handler) handleListPasskeyCredentials(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
 	}
 
-	creds, err := h.waSvc.GetCredentials(c.Context(), user.ID)
+	creds, err := h.waSvc.GetCredentials(c.RequestCtx(), user.ID)
 	if err != nil {
 		return fmt.Errorf("failed to list passkey credentials: %w", err)
 	}
@@ -210,7 +210,7 @@ func (h *Handler) handleListPasskeyCredentials(c *fiber.Ctx) error {
 //	@Failure		401	{object}	fiberfx.ErrorResponse
 //	@Failure		404	{object}	fiberfx.ErrorResponse
 //	@Router			/auth/passkey/credentials/{id} [patch]
-func (h *Handler) handleRenamePasskeyCredential(c *fiber.Ctx) error {
+func (h *Handler) handleRenamePasskeyCredential(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
@@ -226,7 +226,7 @@ func (h *Handler) handleRenamePasskeyCredential(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
 	}
 
-	if rnErr := h.waSvc.RenameCredential(c.Context(), id, user.ID, req.Name); rnErr != nil {
+	if rnErr := h.waSvc.RenameCredential(c.RequestCtx(), id, user.ID, req.Name); rnErr != nil {
 		return fmt.Errorf("failed to rename credential: %w", rnErr)
 	}
 
@@ -245,7 +245,7 @@ func (h *Handler) handleRenamePasskeyCredential(c *fiber.Ctx) error {
 //	@Failure		401	{object}	fiberfx.ErrorResponse
 //	@Failure		404	{object}	fiberfx.ErrorResponse
 //	@Router			/auth/passkey/credentials/{id} [delete]
-func (h *Handler) handleDeletePasskeyCredential(c *fiber.Ctx) error {
+func (h *Handler) handleDeletePasskeyCredential(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
@@ -256,14 +256,14 @@ func (h *Handler) handleDeletePasskeyCredential(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid credential id")
 	}
 
-	if delErr := h.waSvc.DeleteCredential(c.Context(), id, user.ID); delErr != nil {
+	if delErr := h.waSvc.DeleteCredential(c.RequestCtx(), id, user.ID); delErr != nil {
 		return fmt.Errorf("failed to delete credential: %w", delErr)
 	}
 
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
-func (h *Handler) errorsHandler(c *fiber.Ctx) error {
+func (h *Handler) errorsHandler(c fiber.Ctx) error {
 	err := c.Next()
 	if err == nil {
 		return nil

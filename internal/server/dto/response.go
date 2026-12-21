@@ -24,7 +24,7 @@ func ResolveUserBrief(id *int64, lookup map[int64]users.User) *clientgo.UserBrie
 	}
 
 	if u, ok := lookup[*id]; ok {
-		return lo.ToPtr(ToUserBrief(&u))
+		return new(ToUserBrief(&u))
 	}
 
 	return &clientgo.UserBrief{

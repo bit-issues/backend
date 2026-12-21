@@ -172,7 +172,7 @@ docker run -d \
 
 ### Prerequisites
 
-* Go 1.25+
+* Go 1.26+
 * MySQL 8+ or MariaDB 10.5+
 * S3-compatible storage (use [MinIO](https://min.io) for local development)
 
@@ -347,7 +347,7 @@ Project Link: [https://github.com/bit-issues/backend](https://github.com/bit-iss
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- MARKDOWN LINKS & IMAGES -->
-[Go-shield]: https://img.shields.io/badge/Go-1.25+-00ADD8?style=for-the-badge&logo=go&logoColor=white
+[Go-shield]: https://img.shields.io/badge/Go-1.26+-00ADD8?style=for-the-badge&logo=go&logoColor=white
 [Go-url]: https://go.dev
 [License-shield]: https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge&logo=apache
 [License-url]: https://github.com/bit-issues/backend/blob/master/LICENSE

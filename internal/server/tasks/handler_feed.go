@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	clientgo "github.com/bit-issues/client-go"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 //	@Summary		Get task activity feed
@@ -25,7 +25,7 @@ import (
 //	@Router			/tasks/{slug}/{number}/feed [get]
 //
 // feed retrieves the activity feed for a task.
-func (h *Handler) feed(c *fiber.Ctx) error {
+func (h *Handler) feed(c fiber.Ctx) error {
 	slug := c.Params("slug")
 
 	number, err := strconv.ParseInt(c.Params("number"), 10, 64)
@@ -39,12 +39,12 @@ func (h *Handler) feed(c *fiber.Ctx) error {
 		return fmt.Errorf("failed to parse query: %w", parseErr)
 	}
 
-	task, err := h.tasksSvc.GetByProjectAndNumber(c.Context(), slug, int(number))
+	task, err := h.tasksSvc.GetByProjectAndNumber(c.RequestCtx(), slug, int(number))
 	if err != nil {
 		return fmt.Errorf("failed to get task: %w", err)
 	}
 
-	page, err := h.feedSvc.List(c.Context(), task.ID, query.Offset, query.Limit)
+	page, err := h.feedSvc.List(c.RequestCtx(), task.ID, query.Offset, query.Limit)
 	if err != nil {
 		return fmt.Errorf("failed to build task feed: %w", err)
 	}
