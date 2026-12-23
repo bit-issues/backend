@@ -64,6 +64,11 @@ func NewService(
 	}, nil
 }
 
+// Enabled reports whether the Bitbucket OAuth client is fully configured.
+func (s *Service) Enabled() bool {
+	return s.cfg.enabled()
+}
+
 func (s *Service) AuthorizeURL(ctx context.Context, userID int64) (string, error) {
 	if !s.cfg.enabled() {
 		return "", ErrDisabled
