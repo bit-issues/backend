@@ -681,7 +681,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns whether a Bitbucket OAuth credential is stored. Only administrators can perform this action.",
+                "description": "Returns whether the Bitbucket OAuth client is configured and whether a credential is stored. Only administrators can perform this action.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2889,6 +2889,9 @@ const docTemplate = `{
         "clientgo.StatusResponse": {
             "type": "object",
             "properties": {
+                "configured": {
+                    "type": "boolean"
+                },
                 "connected": {
                     "type": "boolean"
                 },

@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/) conventions.
 
 ### New Features
 
+- **Bitbucket OAuth card visibility** — the OAuth status endpoint now reports `configured` (`true` only when the Bitbucket client credentials are set); when the client is not configured the admin settings card is hidden instead of showing a disconnected state that cannot be connected
+
+## [0.22.0] - 2026-12-16
+
+### New Features
+
 - **Support role** — new `support` user role alongside `admin` and `user`; admins can assign it from the users page. Support users who are neither the task author nor the assignee may only escalate task priority (other field changes are rejected with 403); authors and assignees retain full edit rights, and task deletion remains limited to admins and authors
 
 ## [0.21.1] - 2026-12-06

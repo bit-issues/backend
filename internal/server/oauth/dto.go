@@ -8,23 +8,21 @@ import (
 	clientgo "github.com/bit-issues/client-go"
 )
 
-// NewStatusResponse maps a stored OAuth token to the status DTO.
-func NewStatusResponse(token *oauth.Token) clientgo.StatusResponse {
-	if token == nil {
-		return clientgo.StatusResponse{
-			Connected:   false,
-			ConnectedAt: nil,
-			ExpiresAt:   nil,
-			Scopes:      nil,
-		}
-	}
-
+// NewStatusResponse maps the OAuth client configuration and a stored token to
+// the status DTO.
+func NewStatusResponse(configured bool, token *oauth.Token) clientgo.StatusResponse {
 	response := clientgo.StatusResponse{
-		Connected:   true,
+		Configured:  configured,
+		Connected:   false,
 		ConnectedAt: nil,
 		ExpiresAt:   nil,
 		Scopes:      nil,
 	}
+	if !configured || token == nil {
+		return response
+	}
+
+	response.Connected = true
 	if !token.CreatedAt.IsZero() {
 		connectedAt := token.CreatedAt.Format(time.RFC3339)
 		response.ConnectedAt = &connectedAt

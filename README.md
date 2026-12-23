@@ -11,7 +11,6 @@
 [![Go Report Card][Report-shield]][Report-url]
 [![GitHub Release][Release-shield]][Release-url]
 [![GHCR][GHCR-shield]][GHCR-url]
-[![LinkedIn][LinkedIn-shield]][LinkedIn-url]
 
 <div align="center">
   <h3 align="center">BitIssues Backend</h3>
@@ -82,8 +81,8 @@ Here's why BitIssues exists:
 - **Dashboard Queries** — quick access to tasks assigned to or created by the current user
 - **Swagger/OpenAPI** — auto-generated API docs at `/api/v1/docs`
 - **Bitbucket Webhooks** — commit messages (e.g. `fixes #5`, or `fixes resto-web#13` for task 13 in project `resto-web`) automatically transition task statuses with bot-authored comments
-- **Bitbucket OAuth** — admin "Connect with Bitbucket" flow to manage repository webhooks; tokens encrypted at rest (AES-GCM)
-- **Prometheus Metrics** — built-in metrics endpoint for monitoring
+- **Bitbucket OAuth** — admin "Connect with Bitbucket" flow to manage repository webhooks; tokens encrypted at rest (AES-GCM). The status endpoint also reports whether the Bitbucket client is configured, and the settings card is hidden entirely when it is not
+- **Prometheus Metrics** — built-in `/metrics` endpoint for monitoring
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -93,12 +92,12 @@ The project follows a clean/layered architecture organized as Uber Fx modules:
 
 ```
 main.go
-  └── app.go
+  └── internal/app.go           # urfave/cli root (serve default)
         ├── serve command       # HTTP server
         │     └── Fx container
         │           ├── Core (logger, db, storage, validator, health)
         │           ├── Server (handlers, middlewares, routes, swagger)
-        │           └── Domains (users, projects, tasks, history, comments, attachments, webauthn)
+        │           └── Domains (users, projects, tasks, history, feed, comments, attachments, webauthn, oauth, webhooks, events, commitref)
         └── import command      # Bitbucket import CLI
 ```
 
@@ -351,15 +350,13 @@ Project Link: [https://github.com/bit-issues/backend](https://github.com/bit-iss
 [Go-shield]: https://img.shields.io/badge/Go-1.25+-00ADD8?style=for-the-badge&logo=go&logoColor=white
 [Go-url]: https://go.dev
 [License-shield]: https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge&logo=apache
-[License-url]: https://github.com/bit-issues/backend/blob/main/LICENSE
+[License-url]: https://github.com/bit-issues/backend/blob/master/LICENSE
 [Report-shield]: https://goreportcard.com/badge/github.com/bit-issues/backend?style=for-the-badge
 [Report-url]: https://goreportcard.com/report/github.com/bit-issues/backend
 [Release-shield]: https://img.shields.io/github/v/release/bit-issues/backend?style=for-the-badge&logo=github
 [Release-url]: https://github.com/bit-issues/backend/releases
 [GHCR-shield]: https://img.shields.io/badge/GHCR-latest-blue?style=for-the-badge&logo=docker&logoColor=white
 [GHCR-url]: https://github.com/bit-issues/backend/pkgs/container/backend
-[LinkedIn-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=for-the-badge&logo=linkedin&colorB=555
-[LinkedIn-url]: https://linkedin.com/in/capcom6
 
 [Go-badge]: https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white
 [Fiber-badge]: https://img.shields.io/badge/Fiber-00B4D8?style=for-the-badge&logo=go&logoColor=white
