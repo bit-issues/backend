@@ -8,7 +8,7 @@ import (
 
 	"github.com/bit-issues/backend/internal/events"
 	"github.com/go-core-fx/fiberfx/handler"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
 )
 
@@ -76,16 +76,16 @@ func (h *Handler) Register(r fiber.Router) {
 //
 // stream subscribes the caller to the hub and streams events until the
 // connection closes.
-func (h *Handler) stream(c *fiber.Ctx) error {
+func (h *Handler) stream(c fiber.Ctx) error {
 	sub, cancel := h.hub.Subscribe()
 
 	c.Set(fiber.HeaderContentType, "text/event-stream")
 	c.Set(fiber.HeaderCacheControl, "no-cache")
 	c.Set(sseNoBufferHeader, "no")
 
-	done := c.Context().Done()
+	done := c.RequestCtx().Done()
 
-	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+	c.RequestCtx().SetBodyStreamWriter(func(w *bufio.Writer) {
 		defer cancel()
 		h.runEventStream(w, sub, done)
 	})

@@ -159,7 +159,7 @@ func TestCanUpdateTaskPolicyMatrix(t *testing.T) {
 			name:    "support stranger priority plus title denied",
 			actorID: strangerID,
 			role:    users.RoleSupport,
-			update:  tasks.TaskUpdate{Priority: ptrPriority(tasks.PriorityBlocker), Title: ptrString("t")},
+			update:  tasks.TaskUpdate{Priority: new(tasks.PriorityBlocker), Title: new("t")},
 			want:    false,
 		},
 
@@ -268,9 +268,6 @@ func TestCanUpdateTaskInvariants(t *testing.T) {
 		t.Fatal("canUpdateTask() granted access to nil user, want denied")
 	}
 }
-
-func ptrString(v string) *string                   { return &v }
-func ptrPriority(v tasks.Priority) *tasks.Priority { return &v }
 
 func TestCanDeleteTaskPolicyMatrix(t *testing.T) {
 	t.Parallel()
@@ -437,10 +434,6 @@ func TestAssigneeGuard(t *testing.T) {
 	}
 }
 
-func ptrInt64(v int64) *int64                { return &v }
-func ptrStatus(v tasks.Status) *tasks.Status { return &v }
-func ptrKind(v tasks.Kind) *tasks.Kind       { return &v }
-
 func TestDropUnchangedRestrictedFields(t *testing.T) {
 	t.Parallel()
 
@@ -460,13 +453,13 @@ func TestDropUnchangedRestrictedFields(t *testing.T) {
 
 	fullForm := func() tasks.TaskUpdate {
 		return tasks.TaskUpdate{
-			Title:       ptrString("original title"),
-			Description: ptrString("original description"),
-			Priority:    ptrPriority(tasks.PriorityMajor),
-			Status:      ptrStatus(tasks.StatusOpen),
-			Kind:        ptrKind(tasks.KindBug),
-			AssigneeID:  ptrInt64(assigneeID),
-			DueDate:     ptrString("2030-01-02"),
+			Title:       new("original title"),
+			Description: new("original description"),
+			Priority:    new(tasks.PriorityMajor),
+			Status:      new(tasks.StatusOpen),
+			Kind:        new(tasks.KindBug),
+			AssigneeID:  new(assigneeID),
+			DueDate:     new("2030-01-02"),
 		}
 	}
 
@@ -487,12 +480,12 @@ func TestDropUnchangedRestrictedFields(t *testing.T) {
 		t.Parallel()
 
 		in := tasks.TaskUpdate{
-			Title:       ptrString("new title"),
-			Description: ptrString("new description"),
-			Status:      ptrStatus(tasks.StatusResolved),
-			Kind:        ptrKind(tasks.KindTask),
-			AssigneeID:  ptrInt64(strangerID),
-			DueDate:     ptrString("2031-01-02"),
+			Title:       new("new title"),
+			Description: new("new description"),
+			Status:      new(tasks.StatusResolved),
+			Kind:        new(tasks.KindTask),
+			AssigneeID:  new(strangerID),
+			DueDate:     new("2031-01-02"),
 		}
 
 		got := tasks.DropUnchangedRestrictedFieldsForTest(stored, in)
@@ -507,10 +500,10 @@ func TestDropUnchangedRestrictedFields(t *testing.T) {
 
 		noExtras := &tasks.Task{ID: 2, Title: "title"}
 		in := tasks.TaskUpdate{
-			Title:       ptrString("title"),
-			Description: ptrString(""),
-			AssigneeID:  ptrInt64(0),
-			DueDate:     ptrString(""),
+			Title:       new("title"),
+			Description: new(""),
+			AssigneeID:  new(int64(0)),
+			DueDate:     new(""),
 		}
 
 		got := tasks.DropUnchangedRestrictedFieldsForTest(noExtras, in)
@@ -524,7 +517,7 @@ func TestDropUnchangedRestrictedFields(t *testing.T) {
 
 		got := tasks.DropUnchangedRestrictedFieldsForTest(
 			stored,
-			tasks.TaskUpdate{Priority: ptrPriority(tasks.PriorityMinor)},
+			tasks.TaskUpdate{Priority: new(tasks.PriorityMinor)},
 		)
 		if got.Priority == nil {
 			t.Fatal("unchanged priority was dropped")
@@ -543,11 +536,11 @@ func TestDropUnchangedRestrictedFields(t *testing.T) {
 			Kind:        tasks.KindBug,
 		}
 		in := tasks.TaskUpdate{
-			Title:       ptrString("original title"),
-			Description: ptrString("original description"),
-			Priority:    ptrPriority(tasks.PriorityMajor),
-			Status:      ptrStatus(tasks.StatusOpen),
-			Kind:        ptrKind(tasks.KindBug),
+			Title:       new("original title"),
+			Description: new("original description"),
+			Priority:    new(tasks.PriorityMajor),
+			Status:      new(tasks.StatusOpen),
+			Kind:        new(tasks.KindBug),
 		}
 
 		got := tasks.DropUnchangedRestrictedFieldsForTest(whitespace, in)
@@ -566,7 +559,7 @@ func TestDropUnchangedRestrictedFields(t *testing.T) {
 		whitespace := &tasks.Task{ID: 4, Title: "  original title  "}
 		got := tasks.DropUnchangedRestrictedFieldsForTest(
 			whitespace,
-			tasks.TaskUpdate{Title: ptrString("different title")},
+			tasks.TaskUpdate{Title: new("different title")},
 		)
 		if got.Title == nil {
 			t.Fatal("changed title was dropped after trim normalization")
@@ -577,8 +570,8 @@ func TestDropUnchangedRestrictedFields(t *testing.T) {
 		t.Parallel()
 
 		in := tasks.TaskUpdate{
-			Title:    ptrString("new title"),
-			Priority: ptrPriority(tasks.PriorityMajor),
+			Title:    new("new title"),
+			Priority: new(tasks.PriorityMajor),
 		}
 		sanitized := tasks.DropUnchangedRestrictedFieldsForTest(stored, in)
 		user := &users.User{ID: strangerID, Role: users.RoleSupport}

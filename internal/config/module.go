@@ -51,7 +51,8 @@ func Module() fx.Option {
 			},
 			func(cfg Config) cachefx.Config {
 				return cachefx.Config{
-					URL: cfg.Cache.URL,
+					URL:           cfg.Cache.URL,
+					SweepInterval: 0,
 				}
 			},
 			func(cfg Config) httpfx.Config {

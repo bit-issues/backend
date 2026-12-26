@@ -13,7 +13,7 @@ import (
 	"github.com/go-core-fx/fiberfx/handler"
 	"github.com/go-core-fx/fiberfx/validation"
 	"github.com/go-playground/validator/v10"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 type Handler struct {
@@ -66,7 +66,7 @@ func (h *Handler) Register(r fiber.Router) {
 //	@Failure		401		{object}	fiberfx.ErrorResponse	"Unauthorized"
 //	@Failure		403		{object}	fiberfx.ErrorResponse	"Forbidden"
 //	@Router			/users [get]
-func (h *Handler) handleList(c *fiber.Ctx) error {
+func (h *Handler) handleList(c fiber.Ctx) error {
 	filter := defaultListFilter()
 
 	if err := h.QueryParserValidator(c, &filter); err != nil {
@@ -75,7 +75,7 @@ func (h *Handler) handleList(c *fiber.Ctx) error {
 
 	// Get users from service
 	usersList, total, err := h.usersSvc.List(
-		c.Context(),
+		c.RequestCtx(),
 		toUserStatus(filter.Status),
 		toUserRole(filter.Role),
 		users.NewPagination(filter.Limit, filter.Offset),
@@ -101,14 +101,14 @@ func (h *Handler) handleList(c *fiber.Ctx) error {
 //	@Success		200		{object}	clientgo.UserBriefList	"Active users list"
 //	@Failure		401		{object}	fiberfx.ErrorResponse	"Unauthorized"
 //	@Router			/users/search [get]
-func (h *Handler) handleSearch(c *fiber.Ctx) error {
+func (h *Handler) handleSearch(c fiber.Ctx) error {
 	query := defaultSearchQuery()
 	if err := h.QueryParserValidator(c, &query); err != nil {
 		return fmt.Errorf("failed to parse query: %w", err)
 	}
 
 	usersList, total, err := h.usersSvc.Search(
-		c.Context(),
+		c.RequestCtx(),
 		query.Query,
 		users.NewPagination(query.Limit, query.Offset),
 	)
@@ -135,7 +135,7 @@ func (h *Handler) handleSearch(c *fiber.Ctx) error {
 //	@Failure		403		{object}	fiberfx.ErrorResponse		"Forbidden"
 //	@Failure		404		{object}	fiberfx.ErrorResponse		"User not found"
 //	@Router			/users/{id} [patch]
-func (h *Handler) handleUpdate(c *fiber.Ctx, req *clientgo.UpdateRequest) error {
+func (h *Handler) handleUpdate(c fiber.Ctx, req *clientgo.UpdateRequest) error {
 	// Parse user ID from path
 	idStr := c.Params("id")
 	userID, err := strconv.ParseInt(idStr, 10, 64)
@@ -150,7 +150,7 @@ func (h *Handler) handleUpdate(c *fiber.Ctx, req *clientgo.UpdateRequest) error 
 
 	// Perform update
 	if updErr := h.usersSvc.Update(
-		c.Context(),
+		c.RequestCtx(),
 		userID,
 		users.UserUpdate{Status: toUserStatus(req.Status), Role: toUserRole(req.Role)},
 	); updErr != nil {
@@ -161,7 +161,7 @@ func (h *Handler) handleUpdate(c *fiber.Ctx, req *clientgo.UpdateRequest) error 
 	}
 
 	// Fetch updated user
-	updatedUser, err := h.usersSvc.GetByID(c.Context(), userID)
+	updatedUser, err := h.usersSvc.GetByID(c.RequestCtx(), userID)
 	if err != nil {
 		return fmt.Errorf("failed to fetch updated user: %w", err)
 	}
@@ -170,7 +170,7 @@ func (h *Handler) handleUpdate(c *fiber.Ctx, req *clientgo.UpdateRequest) error 
 }
 
 // errorsHandler converts service errors to HTTP errors.
-func (h *Handler) errorsHandler(c *fiber.Ctx) error {
+func (h *Handler) errorsHandler(c fiber.Ctx) error {
 	err := c.Next()
 	if err == nil {
 		return nil

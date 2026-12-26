@@ -11,7 +11,7 @@ import (
 	"github.com/go-core-fx/fiberfx/handler"
 	"github.com/go-core-fx/fiberfx/validation"
 	"github.com/go-playground/validator/v10"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 type Handler struct {
@@ -58,8 +58,8 @@ func (h *Handler) Register(r fiber.Router) {
 //	@Failure		400		{object}	fiberfx.ErrorResponse		"Validation error"
 //	@Failure		409		{object}	fiberfx.ErrorResponse		"Email already exists"
 //	@Router			/auth/register [post]
-func (h *Handler) handleRegister(c *fiber.Ctx, req *clientgo.RegisterRequest) error {
-	user, err := h.usersSvc.Register(c.Context(), users.UserInput{
+func (h *Handler) handleRegister(c fiber.Ctx, req *clientgo.RegisterRequest) error {
+	user, err := h.usersSvc.Register(c.RequestCtx(), users.UserInput{
 		Email:    req.Email,
 		Password: req.Password,
 		Role:     users.RoleUser,
@@ -83,13 +83,13 @@ func (h *Handler) handleRegister(c *fiber.Ctx, req *clientgo.RegisterRequest) er
 //	@Failure		401		{object}	fiberfx.ErrorResponse	"Invalid credentials"
 //	@Failure		403		{object}	fiberfx.ErrorResponse	"Account not active"
 //	@Router			/auth/login [post]
-func (h *Handler) handleLogin(c *fiber.Ctx, req *clientgo.LoginRequest) error {
-	user, err := h.usersSvc.Login(c.Context(), req.Email, req.Password)
+func (h *Handler) handleLogin(c fiber.Ctx, req *clientgo.LoginRequest) error {
+	user, err := h.usersSvc.Login(c.RequestCtx(), req.Email, req.Password)
 	if err != nil {
 		return fmt.Errorf("failed to login user: %w", err)
 	}
 
-	accessToken, refreshToken, err := h.jwtSvc.GenerateTokenPair(c.Context(), user)
+	accessToken, refreshToken, err := h.jwtSvc.GenerateTokenPair(c.RequestCtx(), user)
 	if err != nil {
 		return fmt.Errorf("failed to generate token pair: %w", err)
 	}
@@ -113,13 +113,13 @@ func (h *Handler) handleLogin(c *fiber.Ctx, req *clientgo.LoginRequest) error {
 //	@Failure		401		{object}	fiberfx.ErrorResponse		"Invalid refresh token"
 //	@Failure		403		{object}	fiberfx.ErrorResponse		"Account not active"
 //	@Router			/auth/refresh [post]
-func (h *Handler) handleRefresh(c *fiber.Ctx, req *clientgo.RefreshRequest) error {
-	userID, err := h.jwtSvc.ValidateRefreshToken(c.Context(), req.RefreshToken)
+func (h *Handler) handleRefresh(c fiber.Ctx, req *clientgo.RefreshRequest) error {
+	userID, err := h.jwtSvc.ValidateRefreshToken(c.RequestCtx(), req.RefreshToken)
 	if err != nil {
 		return fmt.Errorf("failed to validate refresh token: %w", err)
 	}
 
-	user, err := h.usersSvc.GetByID(c.Context(), userID)
+	user, err := h.usersSvc.GetByID(c.RequestCtx(), userID)
 	if err != nil {
 		return fiber.NewError(fiber.StatusUnauthorized, "user not found")
 	}
@@ -128,7 +128,7 @@ func (h *Handler) handleRefresh(c *fiber.Ctx, req *clientgo.RefreshRequest) erro
 		return fiber.NewError(fiber.StatusForbidden, "user is not active")
 	}
 
-	accessToken, refreshToken, err := h.jwtSvc.RotateTokenPair(c.Context(), req.RefreshToken, user)
+	accessToken, refreshToken, err := h.jwtSvc.RotateTokenPair(c.RequestCtx(), req.RefreshToken, user)
 	if err != nil {
 		return fmt.Errorf("failed to rotate token pair: %w", err)
 	}
@@ -149,8 +149,8 @@ func (h *Handler) handleRefresh(c *fiber.Ctx, req *clientgo.RefreshRequest) erro
 //	@Param			request	body	clientgo.LogoutRequest	true	"Refresh token payload"
 //	@Success		204		"Refresh token revoked"
 //	@Router			/auth/logout [post]
-func (h *Handler) handleLogout(c *fiber.Ctx, req *clientgo.LogoutRequest) error {
-	if err := h.jwtSvc.RevokeRefreshToken(c.Context(), req.RefreshToken); err != nil {
+func (h *Handler) handleLogout(c fiber.Ctx, req *clientgo.LogoutRequest) error {
+	if err := h.jwtSvc.RevokeRefreshToken(c.RequestCtx(), req.RefreshToken); err != nil {
 		// If the token is already revoked or invalid, still return success
 		if errors.Is(err, jwt.ErrRefreshTokenRevoked) || errors.Is(err, jwt.ErrInvalidToken) {
 			return c.SendStatus(fiber.StatusNoContent)
@@ -175,13 +175,13 @@ func (h *Handler) handleLogout(c *fiber.Ctx, req *clientgo.LogoutRequest) error 
 //	@Failure		401		{object}	fiberfx.ErrorResponse	"Unauthorized"
 //	@Failure		403		{object}	fiberfx.ErrorResponse	"Forbidden"
 //	@Router			/auth/change-password [post]
-func (h *Handler) handleChangePassword(c *fiber.Ctx, req *clientgo.ChangePasswordRequest) error {
+func (h *Handler) handleChangePassword(c fiber.Ctx, req *clientgo.ChangePasswordRequest) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
 	}
 
-	if err := h.usersSvc.ChangePassword(c.Context(), user.ID, req.OldPassword, req.NewPassword); err != nil {
+	if err := h.usersSvc.ChangePassword(c.RequestCtx(), user.ID, req.OldPassword, req.NewPassword); err != nil {
 		return fmt.Errorf("failed to change password: %w", err)
 	}
 
@@ -189,7 +189,7 @@ func (h *Handler) handleChangePassword(c *fiber.Ctx, req *clientgo.ChangePasswor
 }
 
 // errorsHandler converts service errors to HTTP errors.
-func (h *Handler) errorsHandler(c *fiber.Ctx) error {
+func (h *Handler) errorsHandler(c fiber.Ctx) error {
 	err := c.Next()
 	if err == nil {
 		return nil

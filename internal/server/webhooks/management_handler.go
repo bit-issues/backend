@@ -11,7 +11,7 @@ import (
 	"github.com/bit-issues/backend/internal/webhooks/management"
 	"github.com/bit-issues/backend/pkg/bitbucket"
 	"github.com/go-core-fx/fiberfx/handler"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
 )
 
@@ -60,13 +60,13 @@ func (h *ManagementHandler) Register(r fiber.Router) {
 //	@Router			/projects/{slug}/webhook [get]
 //
 // status returns the live webhook status (admin only).
-func (h *ManagementHandler) status(c *fiber.Ctx) error {
+func (h *ManagementHandler) status(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.ErrUnauthorized
 	}
 
-	st, err := h.managementSvc.Status(c.Context(), user.ID, c.Params("slug"))
+	st, err := h.managementSvc.Status(c.RequestCtx(), user.ID, c.Params("slug"))
 	if err != nil {
 		return fmt.Errorf("failed to get webhook status: %w", err)
 	}
@@ -93,13 +93,13 @@ func (h *ManagementHandler) status(c *fiber.Ctx) error {
 //	@Router			/projects/{slug}/webhook/register [post]
 //
 // register creates or repairs the project webhook (admin only).
-func (h *ManagementHandler) register(c *fiber.Ctx) error {
+func (h *ManagementHandler) register(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.ErrUnauthorized
 	}
 
-	st, err := h.managementSvc.Register(c.Context(), user.ID, c.Params("slug"))
+	st, err := h.managementSvc.Register(c.RequestCtx(), user.ID, c.Params("slug"))
 	if err != nil {
 		return fmt.Errorf("failed to register webhook: %w", err)
 	}
@@ -126,13 +126,13 @@ func (h *ManagementHandler) register(c *fiber.Ctx) error {
 //	@Router			/projects/{slug}/webhook [delete]
 //
 // unregister deletes the project webhook (admin only).
-func (h *ManagementHandler) unregister(c *fiber.Ctx) error {
+func (h *ManagementHandler) unregister(c fiber.Ctx) error {
 	user, ok := jwtauth.GetUser(c)
 	if !ok {
 		return fiber.ErrUnauthorized
 	}
 
-	if err := h.managementSvc.Unregister(c.Context(), user.ID, c.Params("slug")); err != nil {
+	if err := h.managementSvc.Unregister(c.RequestCtx(), user.ID, c.Params("slug")); err != nil {
 		return fmt.Errorf("failed to unregister webhook: %w", err)
 	}
 
@@ -141,7 +141,7 @@ func (h *ManagementHandler) unregister(c *fiber.Ctx) error {
 
 // errorsHandler maps management service errors to HTTP responses. Webhook
 // endpoints never return 401: upstream Bitbucket 401 maps to 409 reconnect.
-func (h *ManagementHandler) errorsHandler(c *fiber.Ctx) error {
+func (h *ManagementHandler) errorsHandler(c fiber.Ctx) error {
 	err := c.Next()
 	if err == nil {
 		return nil
@@ -183,8 +183,7 @@ func classifyWebhookError(err error) error {
 	case errors.Is(err, projects.ErrNotFound):
 		return fiber.NewError(fiber.StatusNotFound, "Project not found.")
 	default:
-		var apiErr *bitbucket.APIError
-		if errors.As(err, &apiErr) {
+		if apiErr, ok := errors.AsType[*bitbucket.APIError](err); ok {
 			if apiErr.StatusCode == http.StatusTooManyRequests {
 				return fiber.NewError(fiber.StatusServiceUnavailable, "Bitbucket API rate limit exceeded")
 			}

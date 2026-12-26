@@ -12,7 +12,7 @@ import (
 	serverwebhooks "github.com/bit-issues/backend/internal/server/webhooks"
 	internalmanagement "github.com/bit-issues/backend/internal/webhooks/management"
 	"github.com/bit-issues/backend/pkg/bitbucket"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestClassifyWebhookError(t *testing.T) {

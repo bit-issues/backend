@@ -13,7 +13,7 @@ import (
 	"github.com/go-core-fx/fiberfx/handler"
 	"github.com/go-core-fx/fiberfx/validation"
 	"github.com/go-playground/validator/v10"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // Handler handles HTTP requests for project-related endpoints.
@@ -82,7 +82,7 @@ func (h *Handler) Register(r fiber.Router) {
 //	@Router			/projects [get]
 //
 // list retrieves a paginated list of all projects.
-func (h *Handler) list(c *fiber.Ctx) error {
+func (h *Handler) list(c fiber.Ctx) error {
 	query := clientgo.PaginationQuery{
 		Limit:  0,
 		Offset: 0,
@@ -96,7 +96,7 @@ func (h *Handler) list(c *fiber.Ctx) error {
 
 	// Fetch projects from service
 	projectsList, total, err := h.projectsSvc.List(
-		c.Context(),
+		c.RequestCtx(),
 		projects.NewPagination(query.Limit, query.Offset),
 		search,
 	)
@@ -121,11 +121,11 @@ func (h *Handler) list(c *fiber.Ctx) error {
 //	@Router			/projects/{slug} [get]
 //
 // get retrieves a single project by its slug.
-func (h *Handler) get(c *fiber.Ctx) error {
+func (h *Handler) get(c fiber.Ctx) error {
 	slug := c.Params("slug")
 
 	// Fetch project from service
-	project, err := h.projectsSvc.GetBySlug(c.Context(), slug)
+	project, err := h.projectsSvc.GetBySlug(c.RequestCtx(), slug)
 	if err != nil {
 		return fmt.Errorf("failed to get project: %w", err)
 	}
@@ -148,12 +148,12 @@ func (h *Handler) get(c *fiber.Ctx) error {
 //	@Router			/projects [post]
 //
 // post creates a new project (admin only).
-func (h *Handler) post(c *fiber.Ctx, req *projectRequest) error {
+func (h *Handler) post(c fiber.Ctx, req *projectRequest) error {
 	// Convert DTO to domain input
 	input := req.toProjectInput()
 
 	// Create project via service
-	project, err := h.projectsSvc.Create(c.Context(), input)
+	project, err := h.projectsSvc.Create(c.RequestCtx(), input)
 	if err != nil {
 		return fmt.Errorf("failed to create project: %w", err)
 	}
@@ -178,14 +178,14 @@ func (h *Handler) post(c *fiber.Ctx, req *projectRequest) error {
 //	@Router			/projects/{slug} [patch]
 //
 // patch updates an existing project (admin only).
-func (h *Handler) patch(c *fiber.Ctx, req *projectUpdateRequest) error {
+func (h *Handler) patch(c fiber.Ctx, req *projectUpdateRequest) error {
 	slug := c.Params("slug")
 
 	// Convert DTO to domain update
 	update := req.toProjectUpdate()
 
 	// Update project via service
-	project, err := h.projectsSvc.Update(c.Context(), slug, update)
+	project, err := h.projectsSvc.Update(c.RequestCtx(), slug, update)
 	if err != nil {
 		return fmt.Errorf("failed to update project: %w", err)
 	}
@@ -208,11 +208,11 @@ func (h *Handler) patch(c *fiber.Ctx, req *projectUpdateRequest) error {
 //	@Router			/projects/{slug} [delete]
 //
 // delete removes a project (admin only).
-func (h *Handler) delete(c *fiber.Ctx) error {
+func (h *Handler) delete(c fiber.Ctx) error {
 	slug := c.Params("slug")
 
 	// Delete project via service
-	if delErr := h.projectsSvc.Delete(c.Context(), slug); delErr != nil {
+	if delErr := h.projectsSvc.Delete(c.RequestCtx(), slug); delErr != nil {
 		return fmt.Errorf("failed to delete project: %w", delErr)
 	}
 
@@ -221,7 +221,7 @@ func (h *Handler) delete(c *fiber.Ctx) error {
 
 // errorsHandler is a middleware that converts service errors to appropriate HTTP responses.
 // It should be registered as the first middleware in the route group.
-func (h *Handler) errorsHandler(c *fiber.Ctx) error {
+func (h *Handler) errorsHandler(c fiber.Ctx) error {
 	err := c.Next()
 	if err == nil {
 		return nil

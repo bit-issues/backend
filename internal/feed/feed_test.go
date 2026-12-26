@@ -46,7 +46,7 @@ func TestDeriveHistoryChanges(t *testing.T) {
 	t.Parallel()
 
 	state := func(status string) map[string]*string {
-		return map[string]*string{tasks.FieldStatus: str(status)}
+		return map[string]*string{tasks.FieldStatus: new(status)}
 	}
 	withFile := func(payload map[string]*string, value string) map[string]*string {
 		payload[attachments.FieldAttachment] = &value
@@ -76,16 +76,16 @@ func TestDeriveHistoryChanges(t *testing.T) {
 
 	got := feed.DeriveHistoryChangesForTest(entries)
 	want := [][]feed.FieldChange{
-		{{Field: tasks.FieldStatus, OldValue: str("Open"), NewValue: str("In Progress")}},
+		{{Field: tasks.FieldStatus, OldValue: new("Open"), NewValue: new("In Progress")}},
 		{
-			{Field: attachments.FieldAttachment, OldValue: nil, NewValue: str("a.txt")},
-			{Field: attachments.FieldAttachmentSize, OldValue: nil, NewValue: str("10")},
+			{Field: attachments.FieldAttachment, OldValue: nil, NewValue: new("a.txt")},
+			{Field: attachments.FieldAttachmentSize, OldValue: nil, NewValue: new("10")},
 		},
 		{
-			{Field: attachments.FieldAttachment, OldValue: str("b.txt"), NewValue: nil},
-			{Field: attachments.FieldAttachmentSize, OldValue: str("20"), NewValue: nil},
+			{Field: attachments.FieldAttachment, OldValue: new("b.txt"), NewValue: nil},
+			{Field: attachments.FieldAttachmentSize, OldValue: new("20"), NewValue: nil},
 		},
-		{{Field: attachments.FieldAttachment, OldValue: str("c.txt"), NewValue: nil}},
+		{{Field: attachments.FieldAttachment, OldValue: new("c.txt"), NewValue: nil}},
 		nil,
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -100,9 +100,9 @@ func TestResolveChangeValues(t *testing.T) {
 
 	changes := [][]feed.FieldChange{
 		{
-			{Field: tasks.FieldAssignee, OldValue: str("7"), NewValue: str("42")},
-			{Field: tasks.FieldAssignee, OldValue: str("not-a-number"), NewValue: nil},
-			{Field: tasks.FieldStatus, OldValue: str("Open"), NewValue: str("In Progress")},
+			{Field: tasks.FieldAssignee, OldValue: new("7"), NewValue: new("42")},
+			{Field: tasks.FieldAssignee, OldValue: new("not-a-number"), NewValue: nil},
+			{Field: tasks.FieldStatus, OldValue: new("Open"), NewValue: new("In Progress")},
 		},
 		nil,
 	}
@@ -112,9 +112,9 @@ func TestResolveChangeValues(t *testing.T) {
 		{
 			// Known user renders by name; unknown falls back to a placeholder;
 			// unparseable and non-assignee values pass through; nil stays nil.
-			{Field: tasks.FieldAssignee, OldValue: str("Alice"), NewValue: str("#42")},
-			{Field: tasks.FieldAssignee, OldValue: str("not-a-number"), NewValue: nil},
-			{Field: tasks.FieldStatus, OldValue: str("Open"), NewValue: str("In Progress")},
+			{Field: tasks.FieldAssignee, OldValue: new("Alice"), NewValue: new("#42")},
+			{Field: tasks.FieldAssignee, OldValue: new("not-a-number"), NewValue: nil},
+			{Field: tasks.FieldStatus, OldValue: new("Open"), NewValue: new("In Progress")},
 		},
 		nil,
 	}

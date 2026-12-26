@@ -9,7 +9,7 @@ import (
 	"github.com/bit-issues/backend/internal/server/middlewares/jwtauth"
 	"github.com/bit-issues/backend/internal/users"
 	clientgo "github.com/bit-issues/client-go"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
 )
 
@@ -27,7 +27,7 @@ import (
 //	@Failure		400		{object}	fiberfx.ErrorResponse
 //	@Failure		401		{object}	fiberfx.ErrorResponse
 //	@Router			/tasks/{task_id}/attachments [post]
-func (h *Handler) attachmentInitUpload(c *fiber.Ctx, req *clientgo.AttachmentUploadRequest) error {
+func (h *Handler) attachmentInitUpload(c fiber.Ctx, req *clientgo.AttachmentUploadRequest) error {
 	taskID, err := strconv.ParseInt(c.Params("task_id"), 10, 64)
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid task ID")
@@ -38,7 +38,7 @@ func (h *Handler) attachmentInitUpload(c *fiber.Ctx, req *clientgo.AttachmentUpl
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
 	}
 
-	result, err := h.attachmentsSvc.InitUpload(c.Context(), attachments.AttachmentInput{
+	result, err := h.attachmentsSvc.InitUpload(c.RequestCtx(), attachments.AttachmentInput{
 		TaskID:     taskID,
 		FileName:   req.FileName,
 		SizeBytes:  req.SizeBytes,
@@ -65,7 +65,7 @@ func (h *Handler) attachmentInitUpload(c *fiber.Ctx, req *clientgo.AttachmentUpl
 //	@Failure		401		{object}	fiberfx.ErrorResponse
 //	@Failure		404		{object}	fiberfx.ErrorResponse
 //	@Router			/tasks/{task_id}/attachments/{id}/confirm [put]
-func (h *Handler) attachmentConfirmUpload(c *fiber.Ctx) error {
+func (h *Handler) attachmentConfirmUpload(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid attachment ID")
@@ -76,18 +76,18 @@ func (h *Handler) attachmentConfirmUpload(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
 	}
 
-	attachment, err := h.attachmentsSvc.ConfirmUpload(c.Context(), id, user.ID)
+	attachment, err := h.attachmentsSvc.ConfirmUpload(c.RequestCtx(), id, user.ID)
 	if err != nil {
 		return fmt.Errorf("failed to confirm attachment upload: %w", err)
 	}
 
-	downloadURL, err := h.attachmentsSvc.GetDownloadURL(c.Context(), id)
+	downloadURL, err := h.attachmentsSvc.GetDownloadURL(c.RequestCtx(), id)
 	if err != nil {
 		return fmt.Errorf("failed to create download url: %w", err)
 	}
 
 	// Fetch user for uploaded_by enrichment (best effort; confirm already succeeded)
-	usersMap, err := h.fetchUsersForAttachments(c.Context(), []attachments.Attachment{*attachment})
+	usersMap, err := h.fetchUsersForAttachments(c.RequestCtx(), []attachments.Attachment{*attachment})
 	if err != nil {
 		h.logger.Error("failed to fetch users for attachments", zap.Int64("attachment_id", id), zap.Error(err))
 		usersMap = make(map[int64]users.User)
@@ -110,7 +110,7 @@ func (h *Handler) attachmentConfirmUpload(c *fiber.Ctx) error {
 //	@Failure		401		{object}	fiberfx.ErrorResponse
 //	@Failure		404		{object}	fiberfx.ErrorResponse
 //	@Router			/tasks/{task_id}/attachments/{id}/download [get]
-func (h *Handler) attachmentGetDownloadURL(c *fiber.Ctx) error {
+func (h *Handler) attachmentGetDownloadURL(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid attachment ID")
@@ -120,7 +120,7 @@ func (h *Handler) attachmentGetDownloadURL(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
 	}
 
-	downloadURL, err := h.attachmentsSvc.GetDownloadURL(c.Context(), id)
+	downloadURL, err := h.attachmentsSvc.GetDownloadURL(c.RequestCtx(), id)
 	if err != nil {
 		return fmt.Errorf("failed to get download url: %w", err)
 	}
@@ -141,7 +141,7 @@ func (h *Handler) attachmentGetDownloadURL(c *fiber.Ctx) error {
 //	@Failure		401	{object}	fiberfx.ErrorResponse
 //	@Failure		404	{object}	fiberfx.ErrorResponse
 //	@Router			/tasks/{task_id}/attachments/{id} [delete]
-func (h *Handler) attachmentDelete(c *fiber.Ctx) error {
+func (h *Handler) attachmentDelete(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid attachment ID")
@@ -152,7 +152,7 @@ func (h *Handler) attachmentDelete(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusUnauthorized, "unauthorized")
 	}
 
-	if delErr := h.attachmentsSvc.Delete(c.Context(), user, id); delErr != nil {
+	if delErr := h.attachmentsSvc.Delete(c.RequestCtx(), user, id); delErr != nil {
 		return fmt.Errorf("failed to delete attachment: %w", delErr)
 	}
 
