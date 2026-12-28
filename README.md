@@ -257,7 +257,6 @@ Configuration is loaded from environment variables with optional YAML override v
 | `STORAGE__URL`          | S3-compatible storage URL for attachments                                  |
 | `AWS_ACCESS_KEY_ID`     | S3 access key                                                              |
 | `AWS_SECRET_ACCESS_KEY` | S3 secret key                                                              |
-| `AWS_REGION`            | S3 region                                                                  |
 
 ### Development Commands
 
