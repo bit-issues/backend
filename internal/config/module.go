@@ -78,6 +78,7 @@ func Module() fx.Option {
 					AccessTTL:  cfg.JWT.AccessTTL,
 					RefreshTTL: cfg.JWT.RefreshTTL,
 					Issuer:     cfg.JWT.Issuer,
+					ReuseGrace: cfg.JWT.ReuseGrace,
 				}
 			},
 			func(cfg Config) storage.Config {

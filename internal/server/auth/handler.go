@@ -104,7 +104,7 @@ func (h *Handler) handleLogin(c fiber.Ctx, req *clientgo.LoginRequest) error {
 // handleRefresh refreshes an access token using a refresh token.
 //
 //	@Summary		Refresh access token
-//	@Description	Validate refresh token and return a new access token and rotated refresh token.
+//	@Description	Rotate the refresh token (atomically, in its token family) and return a new access token. A token already rotated by a concurrent request within the reuse grace window (e.g. another browser tab) receives a sibling pair instead of an error; hard-revoked tokens (logout, password change) and reuse after the grace window stay rejected.
 //	@Tags			Authentication
 //	@Accept			json
 //	@Produce		json

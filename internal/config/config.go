@@ -40,6 +40,7 @@ type jwtConfig struct {
 	AccessTTL  time.Duration `koanf:"access_ttl"`
 	RefreshTTL time.Duration `koanf:"refresh_ttl"`
 	Issuer     string        `koanf:"issuer"`
+	ReuseGrace time.Duration `koanf:"reuse_grace"`
 }
 
 type storageConfig struct {
@@ -128,6 +129,7 @@ func Default() Config {
 			AccessTTL:  time.Minute * 15,
 			RefreshTTL: 7 * 24 * time.Hour,
 			Issuer:     "bitissues.dev",
+			ReuseGrace: 30 * time.Second,
 		},
 		Storage: storageConfig{
 			URL:      "s3://storage.bitissues.dev/attachments?endpoint=storage.bitissues.dev&region=us-east-1",

@@ -1,8 +1,21 @@
-import { clear, getAccessToken, getRefreshToken, setTokens } from '$lib/stores/auth.svelte'
+import { clear, getAccessToken, getRefreshToken, setTokens, syncFromStorage } from '$lib/stores/auth.svelte'
 import type { ApiError, RefreshResponse } from '$lib/types/api'
 
 let onUnauthorized: (() => void) | null = null
 let refreshInFlight: Promise<boolean> | null = null
+
+const REFRESH_LOCK = 'auth-refresh'
+
+// withRefreshLock serializes token rotation across tabs of the same origin:
+// refresh tokens are single-use, so two tabs refreshing concurrently would
+// revoke each other's token. Falls back to running unlocked when the Web
+// Locks API is unavailable (syncFromStorage still covers the stale case).
+async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== 'undefined' && 'locks' in navigator) {
+    return navigator.locks.request(REFRESH_LOCK, fn)
+  }
+  return fn()
+}
 
 export function setOnUnauthorized(cb: () => void) {
   onUnauthorized = cb
@@ -14,11 +27,17 @@ export function failUnauthorized(): void {
 }
 
 export async function refreshTokens(): Promise<boolean> {
-  const refreshTokenSnapshot = getRefreshToken()
-  if (!refreshTokenSnapshot) return false
+  if (!getRefreshToken()) return false
   if (refreshInFlight) return refreshInFlight
 
-  refreshInFlight = (async () => {
+  refreshInFlight = withRefreshLock(async () => {
+    // Another tab may have rotated the refresh token while this tab was
+    // waiting for the lock (or simply held a stale snapshot). Adopt the
+    // latest tokens from shared storage before presenting one: our
+    // snapshot may already be revoked by the other tab's rotation.
+    syncFromStorage()
+    const refreshTokenSnapshot = getRefreshToken()
+    if (!refreshTokenSnapshot) return false
     try {
       const res = await fetch('/api/v1/auth/refresh', {
         method: 'POST',
@@ -33,7 +52,7 @@ export async function refreshTokens(): Promise<boolean> {
     } catch {
       return false
     }
-  })()
+  })
 
   try {
     return await refreshInFlight

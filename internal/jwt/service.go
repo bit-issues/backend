@@ -31,14 +31,15 @@ func NewService(config Config, refreshRepo *Repository) *Service {
 	}
 }
 
-// GenerateTokenPair creates a new access token and refresh token pair.
+// GenerateTokenPair creates a new access token and refresh token pair. The
+// refresh token starts a new token family for this login session.
 func (s *Service) GenerateTokenPair(ctx context.Context, user *users.User) (string, string, error) {
 	accessToken, err := s.generateAccessToken(user)
 	if err != nil {
 		return "", "", err
 	}
 
-	refreshToken, err := s.GenerateRefreshToken(ctx, user.ID)
+	refreshToken, err := s.generateRefreshToken(ctx, user.ID, uuid.New().String())
 	if err != nil {
 		return "", "", err
 	}
@@ -106,8 +107,13 @@ func (s *Service) ValidateToken(tokenString string) (*Claims, error) {
 }
 
 // GenerateRefreshToken creates an opaque random refresh token, stores its hash in the database,
-// and returns the raw token string.
+// and returns the raw token string. It starts a new token family; rotation
+// paths mint successors into the presented token's family instead.
 func (s *Service) GenerateRefreshToken(ctx context.Context, userID int64) (string, error) {
+	return s.generateRefreshToken(ctx, userID, uuid.New().String())
+}
+
+func (s *Service) generateRefreshToken(ctx context.Context, userID int64, familyID string) (string, error) {
 	raw := make([]byte, refreshTokenBytes)
 	if _, err := rand.Read(raw); err != nil {
 		return "", fmt.Errorf("failed to generate random bytes: %w", err)
@@ -116,7 +122,7 @@ func (s *Service) GenerateRefreshToken(ctx context.Context, userID int64) (strin
 	rawToken := hex.EncodeToString(raw)
 	hash := sha256Hex(rawToken)
 
-	if err := s.refreshRepo.Create(ctx, userID, hash, time.Now().Add(s.config.RefreshTTL)); err != nil {
+	if err := s.refreshRepo.Create(ctx, userID, hash, familyID, time.Now().Add(s.config.RefreshTTL)); err != nil {
 		return "", fmt.Errorf("failed to store refresh token: %w", err)
 	}
 
@@ -150,28 +156,72 @@ func (s *Service) RevokeRefreshToken(ctx context.Context, rawToken string) error
 	return s.refreshRepo.RevokeByHash(ctx, hash)
 }
 
-// RotateRefreshToken revokes the old token and generates a new one.
-// Returns the new raw refresh token.
-func (s *Service) RotateRefreshToken(ctx context.Context, oldRawToken string, userID int64) (string, error) {
-	if err := s.RevokeRefreshToken(ctx, oldRawToken); err != nil {
-		return "", fmt.Errorf("failed to revoke old refresh token: %w", err)
-	}
-	return s.GenerateRefreshToken(ctx, userID)
-}
-
-// RotateTokenPair revokes the old refresh token and generates a new access token + refresh token pair.
+// RotateTokenPair atomically revokes the presented refresh token in favor
+// of a successor in the same family and returns a new access/refresh pair.
+//
+// Concurrent refreshes with the same token (e.g. two browser tabs whose
+// access tokens expired together) race on the conditional revoke: exactly
+// one wins. The losers fall back to the reuse grace path — if the presented
+// token was rotation-revoked within ReuseGrace, they receive a sibling pair
+// and the winner's successor stays valid. Hard revocations (logout,
+// password change) and tokens reused after the grace window are rejected.
 func (s *Service) RotateTokenPair(ctx context.Context, oldRawToken string, user *users.User) (string, string, error) {
 	accessToken, err := s.generateAccessToken(user)
 	if err != nil {
 		return "", "", err
 	}
 
-	refreshToken, err := s.RotateRefreshToken(ctx, oldRawToken, user.ID)
+	oldHash := sha256Hex(oldRawToken)
+	current, err := s.refreshRepo.FindByHash(ctx, oldHash)
+	if err != nil {
+		return "", "", err
+	}
+	if current == nil {
+		return "", "", ErrInvalidToken
+	}
+	if time.Now().After(current.ExpiresAt) {
+		return "", "", ErrExpiredToken
+	}
+
+	familyID := current.FamilyID
+	if familyID == "" {
+		// Tokens minted before family tracking have no family; adopt one
+		// so every successor is grouped from here on.
+		familyID = uuid.New().String()
+	}
+
+	raw := make([]byte, refreshTokenBytes)
+	if _, randErr := rand.Read(raw); randErr != nil {
+		return "", "", fmt.Errorf("failed to generate random bytes: %w", randErr)
+	}
+	newRawToken := hex.EncodeToString(raw)
+	newHash := sha256Hex(newRawToken)
+
+	rotatedAt := time.Now()
+	won, err := s.refreshRepo.RevokeForRotation(ctx, oldHash, newHash, rotatedAt)
 	if err != nil {
 		return "", "", err
 	}
 
-	return accessToken, refreshToken, nil
+	if !won {
+		// A concurrent rotation (or a hard revocation) beat us to this
+		// token. Re-read it: only a rotation revocation inside the grace
+		// window may mint a sibling successor.
+		current, err = s.refreshRepo.FindByHash(ctx, oldHash)
+		if err != nil {
+			return "", "", err
+		}
+		if !current.withinReuseGrace(time.Now(), s.config.ReuseGrace) {
+			return "", "", ErrRefreshTokenRevoked
+		}
+	}
+
+	createErr := s.refreshRepo.Create(ctx, user.ID, newHash, familyID, rotatedAt.Add(s.config.RefreshTTL))
+	if createErr != nil {
+		return "", "", fmt.Errorf("failed to store refresh token: %w", createErr)
+	}
+
+	return accessToken, newRawToken, nil
 }
 
 func sha256Hex(data string) string {
