@@ -35,6 +35,11 @@
   let assignedTotal = $state(0);
   let createdTasks = $state<Task[]>([]);
   let createdTotal = $state(0);
+  // True once a fetch succeeded under the current filters, so the totals
+  // those filters produced are known. A hashchange that also changes
+  // filters (or lands before the first load) must not clamp against totals
+  // from other filters; the fetch success handler clamps instead.
+  let totalsLoaded = $state(false);
   let projects = $state<Project[]>([]);
   let loading = $state(true);
   let error = $state("");
@@ -58,6 +63,7 @@
       filterStatuses = [...filterStatuses, s];
     }
     offset = 0;
+    totalsLoaded = false;
   }
 
   function togglePriority(p: string) {
@@ -67,11 +73,13 @@
       filterPriorities = [...filterPriorities, p];
     }
     offset = 0;
+    totalsLoaded = false;
   }
 
   function handleProjectChange(v: string) {
     filterProject = v;
     offset = 0;
+    totalsLoaded = false;
   }
 
   function resetFilters() {
@@ -80,11 +88,13 @@
     filterPriorities = [];
     searchQuery = "";
     offset = 0;
+    totalsLoaded = false;
   }
 
   function handleSort(field: string) {
     sort = sort === field ? `-${field}` : field;
     offset = 0;
+    totalsLoaded = false;
   }
 
   function handleTabChange(tab: "created" | "assigned") {
@@ -120,6 +130,18 @@
   $effect(() => {
     const handler = () => {
       const next = parseFilters(window.location.hash, FILTER_DEFAULTS);
+      // The loaded totals belong to the filters in effect before this
+      // hashchange. Snapshot whether this change touches them: a tab-only
+      // switch may clamp against them now; anything else (filters changed,
+      // or nothing loaded yet) keeps the restored offset and lets the
+      // fetch success handler clamp against the fresh total.
+      const filtersChanged =
+        filterProject !== next.project ||
+        filterStatuses.join(",") !== next.statuses.join(",") ||
+        filterPriorities.join(",") !== next.priorities.join(",") ||
+        searchQuery !== next.search ||
+        sort !== next.sort;
+      if (filtersChanged) totalsLoaded = false;
       if (filterProject !== next.project) filterProject = next.project;
       if (filterStatuses.join(",") !== next.statuses.join(",")) {
         filterStatuses = next.statuses;
@@ -132,9 +154,11 @@
       if (offset !== next.offset) offset = next.offset;
       if (next.tab && activeTab !== next.tab) {
         activeTab = next.tab;
-        const showTotal =
-          next.tab === "assigned" ? assignedTotal : createdTotal;
-        offset = clampOffset(offset, showTotal);
+        if (!filtersChanged && totalsLoaded) {
+          const showTotal =
+            next.tab === "assigned" ? assignedTotal : createdTotal;
+          offset = clampOffset(offset, showTotal);
+        }
       }
     };
     window.addEventListener("hashchange", handler);
@@ -182,6 +206,7 @@
           assignedTotal = assignedRes.total;
           createdTasks = createdRes.items;
           createdTotal = createdRes.total;
+          totalsLoaded = true;
 
           const showTotal = activeTab === "assigned" ? assignedTotal : createdTotal;
           const nextOffset = clampOffset(offset, showTotal);
@@ -325,6 +350,7 @@
         onSearchChange={(v) => {
           searchQuery = v;
           offset = 0;
+          totalsLoaded = false;
         }}
         onProjectChange={handleProjectChange}
         onStatusToggle={toggleStatus}
