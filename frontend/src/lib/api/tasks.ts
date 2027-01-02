@@ -40,10 +40,6 @@ export function listTasks(filters: TaskFilters = {}): Promise<TaskListResponse> 
   return apiRequest<TaskListResponse>('GET', `/tasks${buildQuery(filters)}`)
 }
 
-export function getMyTasks(filters: TaskFilters = {}): Promise<TaskListResponse> {
-  return apiRequest<TaskListResponse>('GET', `/tasks/me${buildQuery(filters)}`)
-}
-
 export function getTask(id: number): Promise<TaskDetails> {
   return apiRequest<TaskDetails>('GET', `/tasks/${id}`)
 }
