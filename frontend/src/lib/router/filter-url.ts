@@ -7,6 +7,7 @@ export type FilterState = {
   search: string;
   sort: string;
   offset: number;
+  tab?: "created" | "assigned";
 };
 
 const SORT_PATTERN = /^-?(priority|status|due_date|created_at)$/;
@@ -35,6 +36,13 @@ function sanitizeOffset(value: string | null, fallback: number): number {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
+function sanitizeTab(
+  value: string | null,
+  fallback: "created" | "assigned",
+): "created" | "assigned" {
+  return value === "created" || value === "assigned" ? value : fallback;
+}
+
 export function parseFilters(
   hash: string,
   defaults: FilterState,
@@ -51,6 +59,7 @@ export function parseFilters(
     search: params.get("search") ?? defaults.search,
     sort: sanitizeSort(params.get("sort"), defaults.sort),
     offset: sanitizeOffset(params.get("offset"), defaults.offset),
+    tab: sanitizeTab(params.get("tab"), defaults.tab ?? "assigned"),
   };
 }
 
@@ -76,6 +85,9 @@ export function buildFilterQuery(
   }
   if (state.offset !== defaults.offset) {
     parts.push(`offset=${state.offset}`);
+  }
+  if (state.tab && state.tab !== (defaults.tab ?? "assigned")) {
+    parts.push(`tab=${state.tab}`);
   }
   return parts.length > 0 ? `?${parts.join("&")}` : "";
 }
