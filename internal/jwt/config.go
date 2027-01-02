@@ -14,6 +14,11 @@ type Config struct {
 	AccessTTL  time.Duration
 	RefreshTTL time.Duration
 	Issuer     string
+	// ReuseGrace is the window during which an already-rotated refresh
+	// token may be presented again (e.g. by a second browser tab refreshing
+	// concurrently). It never applies to logout/password revocations, and
+	// grace reuse mints a sibling token instead of revoking the successor.
+	ReuseGrace time.Duration
 }
 
 func (c Config) Validate() error {
@@ -31,6 +36,10 @@ func (c Config) Validate() error {
 
 	if c.RefreshTTL <= 0 {
 		return fmt.Errorf("%w: refresh ttl must be positive", ErrInvalidConfig)
+	}
+
+	if c.ReuseGrace < 0 {
+		return fmt.Errorf("%w: reuse grace must not be negative", ErrInvalidConfig)
 	}
 
 	return nil
